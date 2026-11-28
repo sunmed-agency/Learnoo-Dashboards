@@ -6,12 +6,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
   Activity, AlertCircle, BookOpen, CalendarClock, ClipboardCheck, FileSpreadsheet, FileText, GraduationCap, Inbox, KeyRound,
-  LifeBuoy, Loader2, MessageSquare, MonitorPlay, PlayCircle, Smartphone, Sparkles, UserPlus, Users, Video, Wallet,
+  LifeBuoy, Loader2, MessageSquare, MonitorPlay, NotebookPen, PlayCircle, Radio, Smartphone, Sparkles, UserPlus, Users, Video, Wallet,
 } from 'lucide-react';
 import QuickAction from '@/components/QuickAction';
 import StaffActivitySummary from '@/components/dashboard/StaffActivitySummary';
 import RecentActivity from '@/components/dashboard/RecentActivity';
-import { useRecentActivity } from '@/src/hooks/useDashboard';
+import { useDashboardStats, useRecentActivity } from '@/src/hooks/useDashboard';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import api, { type DashboardKpiKey, type DashboardOverview, type DashboardSeriesKey } from '@/src/lib/api';
 import PeriodPicker, { presetRange, type PeriodPreset } from '@/components/charts/PeriodPicker';
@@ -65,6 +65,9 @@ export default function DashboardPage() {
   const [metric, setMetric] = useState<DashboardSeriesKey>('activations');
   const [exporting, setExporting] = useState(false);
   const { data: recent, isLoading: recentLoading } = useRecentActivity(10, {});
+  // All-time figures (not tied to the period below).
+  const { data: statsResponse, isLoading: statsLoading } = useDashboardStats({});
+  const stats = statsResponse?.data;
 
   useEffect(() => {
     let active = true;
@@ -160,6 +163,35 @@ export default function DashboardPage() {
           </button>
         </div>
       </div>
+
+      {/* Platform overview: all-time totals, whatever period is picked below */}
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4">
+        <h2 className="mb-3 text-sm font-bold text-[#0F172A]">{ar ? 'نظرة عامة على المنصة' : 'Platform overview'}</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {([
+            owner && { key: 'students', label: t('stats.totalStudents'), icon: Users, value: stats?.total_students?.value, growth: stats?.total_students?.growth, href: '/students' },
+            { key: 'active', label: t('stats.activeCourses'), icon: BookOpen, value: stats?.active_courses?.value, growth: stats?.active_courses?.growth, href: '/courses?status=active' },
+            owner && { key: 'draft', label: t('stats.draftCourses'), icon: BookOpen, value: stats?.draft_courses?.value, href: '/courses?status=draft' },
+            { key: 'live', label: t('stats.liveSessions'), icon: Video, value: stats?.live_sessions?.value, href: '/live-sessions' },
+            { key: 'liveToday', label: t('stats.liveSessionsToday'), icon: Radio, value: stats?.live_sessions_today?.value, href: '/live-sessions' },
+            { key: 'notes', label: t('stats.notesCreated'), icon: NotebookPen, value: stats?.notes_created?.value, growth: stats?.notes_created?.growth, href: '/notes-summaries' },
+            { key: 'revenue', label: t('stats.monthlyRevenue'), icon: Wallet, value: stats?.monthly_revenue?.value, growth: stats?.monthly_revenue?.growth, money: true, href: '/reports/finance' },
+            { key: 'posts', label: t('stats.communityPosts'), icon: MessageSquare, value: stats?.community_posts?.value, growth: stats?.community_posts?.growth, href: '/community' },
+          ].filter(Boolean) as { key: string; label: string; icon: typeof Users; value?: number | string; growth?: number | string; money?: boolean; href: string }[]).map((c) => {
+            const g = c.growth == null ? null : Number(c.growth);
+            return <Link key={c.key} href={c.href} className="flex items-center gap-3 rounded-xl border border-[#F1F5F9] p-3 transition hover:border-[#2137D6]/30 hover:shadow-sm">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#2137D6]/10 text-[#2137D6]"><c.icon className="h-4 w-4" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs text-[#64748B]">{c.label}</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-lg font-bold tabular-nums text-[#0F172A]">{statsLoading ? '…' : c.money ? money(Number(c.value ?? 0)) : nf.format(Number(c.value ?? 0))}</span>
+                  {g != null && !Number.isNaN(g) && g !== 0 && <span dir="ltr" className={`rounded-md px-1.5 text-[10px] font-semibold ${g > 0 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}`}>{g > 0 ? '+' : ''}{nf.format(g)}%</span>}
+                </span>
+              </span>
+            </Link>;
+          })}
+        </div>
+      </section>
 
       <PeriodPicker ar={ar} presets={['7d', '30d', '90d', 'month', 'lastMonth', 'year']} value={period.preset} from={period.from} to={period.to}
         onChange={(next) => setPeriod(next)} note={data ? `${ar ? 'مقارنة بـ' : 'vs'} ${previousText}` : undefined} />

@@ -15,7 +15,8 @@ export default function PendingActivationsPage() {
   const { role, user } = useCurrentUser();
   // The owner, or a supervisor the owner gave this page to.
   // Owner, full admins, and supervisors given the permission.
-  const allowed = role === 'Super Admin' || (role === 'Admin' && can(user, 'preactivations.manage'));
+  const allowed = role === 'Super Admin' || (role === 'Admin' && can(user, 'preactivations.view'));
+  const canDelete = can(user, 'preactivations.delete');
   const [phone, setPhone] = useState('');
   const [itemType, setItemType] = useState('');
   const [course, setCourse] = useState('');
@@ -72,10 +73,10 @@ export default function PendingActivationsPage() {
         <p dir="ltr" className="text-start font-medium">{row.phone}</p>
         <div className="min-w-0"><p className="break-words">{row.title || (ar ? 'المحتوى لم يعد متاحًا' : 'Content no longer available')}</p><p className="mt-1 break-words text-xs text-gray-500">{types[row.item_type as keyof typeof types]}{row.category_path.length ? ` · ${row.category_path.join(' / ')}` : ''}</p></div>
         <p className="text-sm text-gray-500">{row.created_at ? new Date(row.created_at).toLocaleDateString(ar ? 'ar-EG' : 'en-GB') : '—'}</p>
-        <button type="button" onClick={() => remove(row)} disabled={deleting !== null} aria-label={ar ? `حذف الرقم ${row.phone}` : `Delete ${row.phone}`} title={ar ? 'حذف الرقم المعلق' : 'Delete pending number'}
+        {canDelete && <button type="button" onClick={() => remove(row)} disabled={deleting !== null} aria-label={ar ? `حذف الرقم ${row.phone}` : `Delete ${row.phone}`} title={ar ? 'حذف الرقم المعلق' : 'Delete pending number'}
           className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-xl border border-red-200 px-3 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50 sm:justify-self-end">
           <Trash2 aria-hidden="true" className="size-5" />{deleting === row.id ? (ar ? 'جارٍ الحذف…' : 'Deleting…') : (ar ? 'حذف' : 'Delete')}
-        </button>
+        </button>}
       </article>)}</div>
       {result.last_page > 1 && <div className="flex items-center justify-between text-sm"><button disabled={page <= 1} onClick={() => setPage(value => value - 1)} className="rounded-xl border px-4 py-2 disabled:opacity-50">{ar ? 'السابق' : 'Previous'}</button><span>{page} / {result.last_page}</span><button disabled={page >= result.last_page} onClick={() => setPage(value => value + 1)} className="rounded-xl border px-4 py-2 disabled:opacity-50">{ar ? 'التالي' : 'Next'}</button></div>}
     </>}

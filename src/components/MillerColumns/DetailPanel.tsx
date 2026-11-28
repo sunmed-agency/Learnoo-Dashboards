@@ -25,7 +25,7 @@ import type { Course, Lecture, Chapter, Note } from "@/src/types";
 import { ChapterPreview } from "./ChapterPreview";
 import { StudentSelector } from "./StudentSelector";
 import { useCurrentUser } from "@/src/hooks/useAuth";
-import { can } from "@/src/lib/permissions";
+import { can, canTree } from "@/src/lib/permissions";
 
 interface DetailPanelProps {
   node: TreeNode;
@@ -102,10 +102,9 @@ export function DetailPanel({
   const locale = useLocale();
   // Supervisors: tree read-only unless "structure.manage"; activation boxes per permission.
   const { user } = useCurrentUser();
-  const canManageTree = can(user, "structure.manage");
-  const canCodes = can(user, "activation.codes");
+  const canCodes = can(user, "codes.create");
   const canSheet = can(user, "activation.sheet");
-  const canViewers = can(user, "views.manage");
+  const canViewers = can(user, "views.view");
   const effectiveTab = !canCodes ? "preactivation" : !canSheet ? "code" : activationTab;
 
   const handlePreactivationFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -716,13 +715,15 @@ export function DetailPanel({
       <div className="p-3 border-t border-gray-200 bg-gray-50 flex-shrink-0 flex gap-2 flex-wrap">
         {node.type === "chapter" && (
           <>
-            {canManageTree && <>
+            {canTree(user, "chapter", "create") && <>
             <button
               onClick={() => onCopyMove(node, "copy")}
               className="px-2.5 py-1.5 bg-blue-50 text-blue-600 text-xs font-semibold rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1"
             >
               <Copy className="w-3.5 h-3.5" /> {t("copy")}
             </button>
+            </>}
+            {canTree(user, "chapter", "edit") && <>
             <button
               onClick={() => onCopyMove(node, "move")}
               className="px-2.5 py-1.5 bg-purple-50 text-purple-600 text-xs font-semibold rounded-lg hover:bg-purple-100 transition-colors flex items-center gap-1"
@@ -739,7 +740,7 @@ export function DetailPanel({
           </>
         )}
 
-        {canManageTree && (!isInstructor || ["course", "lecture", "chapter", "note"].includes(node.type)) && (
+        {canTree(user, node.type, "edit") && (!isInstructor || ["course", "lecture", "chapter", "note"].includes(node.type)) && (
         <button
           onClick={() => onEdit(node)}
           className="flex-grow px-3 py-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold rounded-lg transition-colors text-center"
@@ -748,7 +749,7 @@ export function DetailPanel({
         </button>
         )}
 
-        {canManageTree && (!isInstructor || ["lecture", "chapter", "note"].includes(node.type)) && (
+        {canTree(user, node.type, "delete") && (!isInstructor || ["lecture", "chapter", "note"].includes(node.type)) && (
           <button
             onClick={() => onDelete(node)}
             className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 text-xs font-semibold rounded-lg transition-colors"

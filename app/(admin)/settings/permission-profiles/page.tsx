@@ -4,9 +4,9 @@ import React, { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast, { Toaster } from 'react-hot-toast';
-import { Info, Loader2, Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Loader2, Pencil, Plus, ShieldCheck, Trash2, X } from 'lucide-react';
 import { ApiError, getApiErrorMessage, permissionProfilesApi, supervisorsApi, type PermissionCatalog, type PermissionProfile } from '@/src/lib/api';
-import { withRequirements } from '@/components/supervisors/SupervisorEditor';
+import PermissionMatrix from '@/components/supervisors/PermissionMatrix';
 import SettingsPageHeader from '@/components/settings/SettingsPageHeader';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 
@@ -121,24 +121,11 @@ export default function PermissionProfilesPage() {
 
 function ProfileEditor({ catalog, profile, onClose, onSaved }: { catalog: PermissionCatalog; profile: PermissionProfile | null; onClose: () => void; onSaved: () => void }) {
   const ar = useLocale() === 'ar';
-  const label = (l: { ar: string; en: string }) => (ar ? l.ar : l.en) || l.ar || l.en;
   const [name, setName] = useState(profile?.name ?? '');
   const [fullAccess, setFullAccess] = useState(profile?.full_access ?? false);
   const [permissions, setPermissions] = useState<Set<string>>(() => new Set(profile?.permissions ?? []));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-
-  const toggle = (key: string, on: boolean) => {
-    if (on) { setPermissions(withRequirements([...permissions, key], catalog)); return; }
-    // Turning one off also turns off what depends on it.
-    const removed = new Set([key]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const p of catalog.permissions) if (!removed.has(p.key) && p.requires.some((r) => removed.has(r))) { removed.add(p.key); grew = true; }
-    }
-    setPermissions(new Set([...permissions].filter((k) => !removed.has(k))));
-  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -177,28 +164,7 @@ function ProfileEditor({ catalog, profile, onClose, onSaved }: { catalog: Permis
             </span>
           </label>
           {!fullAccess && (
-            <div className="space-y-3">
-              <p className="flex items-start gap-2 text-[12px] text-[#6B7280]"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />{ar ? 'الصلاحيات اللي محتاجة صلاحية تانية بتشغّلها معاها تلقائيًا.' : 'Permissions that need another one turn it on automatically.'}</p>
-              {catalog.groups.map((group) => {
-                const items = catalog.permissions.filter((p) => p.group === group.key);
-                if (!items.length) return null;
-                return (
-                  <fieldset key={group.key} className="rounded-2xl border border-[#EEEEEE] p-4">
-                    <legend className="px-1 text-[14px] font-bold text-[#111827]">{label(group.label)}</legend>
-                    <ul className="space-y-2">
-                      {items.map((permission) => (
-                        <li key={permission.key}>
-                          <label className="flex cursor-pointer items-center gap-3 text-[14px] text-[#111827]">
-                            <input type="checkbox" checked={permissions.has(permission.key)} onChange={(e) => toggle(permission.key, e.target.checked)} className="h-4 w-4 accent-[#2137D6]" />
-                            {label(permission.label)}
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  </fieldset>
-                );
-              })}
-            </div>
+            <PermissionMatrix catalog={catalog} value={permissions} onChange={setPermissions} />
           )}
           {error && <p role="alert" className="text-[13px] text-red-600">{error}</p>}
         </div>

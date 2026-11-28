@@ -91,11 +91,11 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
   const { user, role } = useCurrentUser();
 
   // Read only (instructor): every tab, no action.
-  const canViews = readOnly || can(user, 'views.manage|students.view');
-  const canManageViews = !readOnly && can(user, 'views.manage');
-  const canDevices = !readOnly && can(user, 'devices.manage');
+  const canViews = readOnly || can(user, 'views.view|students.view');
+  const canManageViews = !readOnly && can(user, 'views.adjust');
+  const canDevices = !readOnly && can(user, 'devices.reset');
   const canNotify = !readOnly && can(user, 'notifications.send');
-  const canEdit = !readOnly && can(user, 'students.manage');
+  const canEdit = !readOnly && can(user, 'students.edit');
   const isAdmin = !readOnly && (role === 'Admin' || role === 'Super Admin');
 
   const studentQuery = useQuery({
@@ -217,7 +217,7 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
         {active === 'overview' && (
           <OverviewTab student={student} views={views} devices={devices} onShowViews={canViews ? () => selectTab('views') : undefined} />
         )}
-        {active === 'notes' && <NotesTab studentId={student.id} notes={notes} isLoading={notesQuery.isLoading} isError={notesQuery.isError} />}
+        {active === 'notes' && <NotesTab studentId={student.id} notes={notes} isLoading={notesQuery.isLoading} isError={notesQuery.isError} canWrite={can(user, 'students.notes')} />}
         {active === 'courses' && <CoursesTab student={student} />}
         {active === 'views' && (
           <ViewsTab

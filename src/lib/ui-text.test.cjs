@@ -33,6 +33,6 @@ test('supervisors without the codes permission do not get the activation page (s
   new Function('require', 'module', 'exports', ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(require, permissions, permissions.exports);
   const supervisor = (list) => ({ attributes: { role: 'Admin', permissions: list } });
   assert.equal(permissions.exports.canOpenPage(supervisor(['activation.sheet', 'structure.view', 'students.view']), '/activation'), false);
-  assert.equal(permissions.exports.canOpenPage(supervisor(['activation.codes']), '/activation'), true);
+  assert.equal(permissions.exports.canOpenPage(supervisor(['codes.view']), '/activation'), true);
   assert.equal(permissions.exports.canOpenPage({ attributes: { role: 'Admin', permissions: null } }, '/activation'), true);
 });

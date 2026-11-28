@@ -14,6 +14,7 @@ import {
 import Link from 'next/link';
 import ArchivedStudents from '@/components/dashboard/ArchivedStudents';
 import { useCurrentUser } from '@/src/hooks/useAuth';
+import { can } from '@/src/lib/permissions';
 import { useStudents, useDeleteStudent } from '@/src/hooks/useStudents';
 import { TableSkeleton } from '@/src/components/ui/Skeleton';
 import type { Student, StudentStatus } from '@/src/types';
@@ -26,7 +27,10 @@ function getInitials(firstName: string, lastName: string) {
 
 export default function StudentsPage() {
   const queryClient = useQueryClient();
-  const { role } = useCurrentUser();
+  const { role, user } = useCurrentUser();
+  const canCreate = can(user, 'students.create');
+  const canEdit = can(user, 'students.edit');
+  const canDeleteStudent = can(user, 'students.delete');
   const hideStudentCounts = role !== 'Super Admin' && role !== 'Instructor';
   const t = useTranslations('students');
   const tc = useTranslations('common');
@@ -75,13 +79,13 @@ export default function StudentsPage() {
           <h1 className="text-2xl font-bold text-[#1E293B]">{t('pageTitle')}</h1>
           <p className="text-sm text-[#64748B] mt-1">{t('pageDescription')}</p>
         </div>
-        <Link
+        {canCreate && <Link
           href="/students/add"
           className="bg-[#2137D6] hover:bg-[#1a2bb3] text-white px-5 py-2.5 rounded-lg flex items-center gap-2 text-sm font-semibold transition-all shadow-sm shadow-blue-100"
         >
           <Plus className="w-4 h-4" />
           {t('addStudent')}
-        </Link>
+        </Link>}
       </div>
 
       {/* Filters Section */}
@@ -194,21 +198,21 @@ export default function StudentsPage() {
                               <Eye className="w-4 h-4" />
                             </Link>
 
-                            <Link
+                            {canEdit && <Link
                               href={`/students/${student.id}/edit`}
                               className="p-2 text-[#64748B] hover:text-[#4F46E5] hover:bg-indigo-50 rounded-lg transition-all"
                               title={t('editStudent')}
                             >
                               <Edit2 className="w-4 h-4" />
-                            </Link>
-                            <button
+                            </Link>}
+                            {canDeleteStudent && <button
                               className="p-2 text-[#64748B] hover:text-[#EF4444] hover:bg-red-50 rounded-lg transition-all"
                               title={t('deleteStudent')}
                               onClick={() => handleDelete(student.id)}
                               disabled={isDeleting}
                             >
                               <Trash2 className="w-4 h-4" />
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>

@@ -158,12 +158,12 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
   // Same order and names as the EduMedix dashboard.
   section('academic');
   items.push({ name: t('sidebar.academicStructure'), icon: School, path: '/departments', permission: 'structure.view' });
-  items.push({ name: t('sidebar.schedules'), icon: CalendarDays, path: '/schedules', permission: 'schedules.manage' });
-  items.push({ name: t('sidebar.liveSessions'), icon: Video, path: '/live-sessions', permission: 'live.manage' });
-  items.push({ name: t('sidebar.examsAndQA'), icon: ClipboardList, path: '/exams', permission: 'exams.manage' });
-  items.push({ name: t('sidebar.questionBank'), icon: Database, path: '/question-bank', permission: 'exams.manage' });
-  items.push({ name: t('sidebar.notesSummaries'), icon: StickyNote, path: '/notes-summaries', permission: 'notes.manage' });
-  items.push({ name: t('sidebar.electronicLibrary'), icon: BookOpen, path: '/electronic-library', permission: 'library.manage' });
+  items.push({ name: t('sidebar.schedules'), icon: CalendarDays, path: '/schedules', permission: 'schedules.view' });
+  items.push({ name: t('sidebar.liveSessions'), icon: Video, path: '/live-sessions', permission: 'live.view' });
+  items.push({ name: t('sidebar.examsAndQA'), icon: ClipboardList, path: '/exams', permission: 'exams.view' });
+  items.push({ name: t('sidebar.questionBank'), icon: Database, path: '/question-bank', permission: 'exams.view' });
+  items.push({ name: t('sidebar.notesSummaries'), icon: StickyNote, path: '/notes-summaries', permission: 'notes.view' });
+  items.push({ name: t('sidebar.electronicLibrary'), icon: BookOpen, path: '/electronic-library', permission: 'library.view' });
 
   section('users');
   items.push({ name: t('sidebar.instructors'), icon: GraduationCap, path: '/instructors', permission: '-' });
@@ -173,23 +173,23 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
   items.push({ name: t('sidebar.students'), icon: Users2, path: '/students', permission: 'students.view' });
   items.push({ name: t('sidebar.guardians'), icon: Users2, path: '/guardians', permission: 'students.view' });
   // The owner's device requests sit at the top of the platform activity page.
-  items.push({ name: t('sidebar.activation'), icon: Power, path: '/activation', permission: 'activation.codes' }); // sheet activation lives in the academic plan
+  items.push({ name: t('sidebar.activation'), icon: Power, path: '/activation', permission: 'codes.view' }); // sheet activation lives in the academic plan
   // Owner tools a supervisor can be given; plain admins don't see them.
-  items.push({ name: t('sidebar.pendingActivations'), icon: KeyRound, path: '/pre-activations', ...(owner ? {} : { permission: 'preactivations.manage' }) });
-  items.push({ name: t('sidebar.subscriptionRequests'), icon: Inbox, path: '/subscription-requests', ...(owner ? {} : { permission: 'subscriptions.manage', supervisorsOnly: true }) });
+  items.push({ name: t('sidebar.pendingActivations'), icon: KeyRound, path: '/pre-activations', ...(owner ? {} : { permission: 'preactivations.view' }) });
+  items.push({ name: t('sidebar.subscriptionRequests'), icon: Inbox, path: '/subscription-requests', ...(owner ? {} : { permission: 'subscriptions.view', supervisorsOnly: true }) });
 
   section('community');
-  items.push({ name: t('sidebar.discussions'), icon: MessageCircle, path: '/discussions', permission: 'discussions.manage' });
-  items.push({ name: t('sidebar.community'), icon: MessageSquare, path: '/community', permission: 'community.manage' });
+  items.push({ name: t('sidebar.discussions'), icon: MessageCircle, path: '/discussions', permission: 'discussions.view' });
+  items.push({ name: t('sidebar.community'), icon: MessageSquare, path: '/community', permission: 'community.view' });
 
   section('support');
-  items.push({ name: t('sidebar.support'), icon: LifeBuoy, path: owner ? '/issues/inbox' : '/issues', permission: 'support.manage' });
+  items.push({ name: t('sidebar.support'), icon: LifeBuoy, path: owner ? '/issues/inbox' : '/issues', permission: 'support.view' });
 
   section('system');
   items.push({ name: t('sidebar.notifications'), icon: Bell, path: '/notifications', permission: 'notifications.send' });
   if (owner) items.push({ name: t('sidebar.activity'), icon: Activity, path: '/activity' });
   // Device transfer requests: their own page, right under the activity.
-  items.push({ name: t('sidebar.deviceApprovals'), icon: Smartphone, path: '/device-requests', permission: 'devices.manage' });
+  items.push({ name: t('sidebar.deviceApprovals'), icon: Smartphone, path: '/device-requests', permission: 'devices.view' });
   items.push({ name: t('sidebar.downloads'), icon: Download, path: '/downloads', permission: 'downloads.view' });
   items.push({ name: t('sidebar.profileSettings'), icon: Settings, path: '/settings', permission: '-' });
   items.push({ name: t('sidebar.otaUpload'), icon: Smartphone, path: '/ota-upload', permission: '-' });

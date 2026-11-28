@@ -28,7 +28,7 @@ export function NoteAuthor({ note }: { note: StudentNote }) {
 }
 
 /** The notes log: add a note (who and when are recorded), read them newest first, delete your own. */
-export default function NotesTab({ studentId, notes, isLoading, isError }: { studentId: string; notes: StudentNote[] | undefined; isLoading: boolean; isError: boolean }) {
+export default function NotesTab({ studentId, notes, isLoading, isError, canWrite = true }: { studentId: string; notes: StudentNote[] | undefined; isLoading: boolean; isError: boolean; canWrite?: boolean }) {
   const { tr } = useTr();
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
@@ -53,7 +53,7 @@ export default function NotesTab({ studentId, notes, isLoading, isError }: { stu
 
   return (
     <div className="space-y-4">
-      <div role="group" aria-labelledby="student-note-label" className="rounded-2xl border border-[#EEEEEE] bg-white p-4 sm:p-5">
+      {canWrite && <div role="group" aria-labelledby="student-note-label" className="rounded-2xl border border-[#EEEEEE] bg-white p-4 sm:p-5">
         <label id="student-note-label" htmlFor="student-note" className="mb-2 block text-[14px] font-bold text-[#111827]">{tr('إضافة ملاحظة', 'Add a note')}</label>
         <textarea
           id="student-note"
@@ -71,7 +71,7 @@ export default function NotesTab({ studentId, notes, isLoading, isError }: { stu
             {add.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 rtl:-scale-x-100" />}{tr('إضافة', 'Add')}
           </button>
         </div>
-      </div>
+      </div>}
 
       {isLoading && <p role="status" className="flex items-center gap-2 text-sm text-[#6B7280]"><Loader2 className="h-4 w-4 animate-spin" />{tr('جارٍ التحميل...', 'Loading...')}</p>}
       {isError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{tr('تعذّر تحميل الملاحظات.', 'Could not load the notes.')}</p>}
@@ -86,7 +86,7 @@ export default function NotesTab({ studentId, notes, isLoading, isError }: { stu
             <li key={note.id} className="rounded-2xl border border-[#EEEEEE] bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <NoteAuthor note={note} />
-                {note.can_delete && (
+                {canWrite && note.can_delete && (
                   <button type="button" disabled={remove.isPending} onClick={() => { if (window.confirm(tr('مسح الملاحظة دي؟', 'Delete this note?'))) remove.mutate(note); }} className="shrink-0 rounded-lg p-1.5 text-[#9CA3AF] hover:bg-red-50 hover:text-red-600" aria-label={tr('مسح الملاحظة', 'Delete note')} title={tr('مسح', 'Delete')}>
                     <Trash2 className="h-4 w-4" />
                   </button>

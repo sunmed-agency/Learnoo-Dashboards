@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Plus, Search, ChevronDown, Loader2, Eye, Edit2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 import Image from 'next/image';
 import { useLibraries, useDeleteLibrary } from '@/src/hooks/useLibraries';
 import { useCourses } from '@/src/hooks/useCourses';
@@ -25,6 +27,10 @@ function getMaterialTypeColor(type: string): string {
 
 export default function ElectronicLibraryPage() {
   const t = useTranslations();
+  const permUser = useAuthStore((state) => state.user);
+  const canCreate = can(permUser, 'library.create');
+  const canEdit = can(permUser, 'library.edit');
+  const canDelete = can(permUser, 'library.delete');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
 
@@ -68,13 +74,13 @@ export default function ElectronicLibraryPage() {
           <h1 className="text-2xl font-bold text-[#1E293B]">{t('electronicLibrary.pageTitle')}</h1>
           <p className="text-sm text-[#64748B] mt-0.5">{t('electronicLibrary.pageDescription')}</p>
         </div>
-        <Link
+        {canCreate && <Link
           href="/electronic-library/add"
           className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
         >
           <Plus className="w-4 h-4" />
           {t('electronicLibrary.addItem')}
-        </Link>
+        </Link>}
       </div>
 
       {/* Filters */}
@@ -163,21 +169,21 @@ export default function ElectronicLibraryPage() {
                     <Eye className="w-3.5 h-3.5" />
                     {t('electronicLibrary.card.view')}
                   </Link>
-                  <Link
+                  {canEdit && <Link
                     href={`/electronic-library/${item.id}/edit`}
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-[#64748B] hover:text-[#4F46E5] hover:bg-[#EEF2FF] rounded-lg transition-all"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     {t('electronicLibrary.card.edit')}
-                  </Link>
-                  <button
+                  </Link>}
+                  {canDelete && <button
                     onClick={() => handleDelete(parseInt(item.id))}
                     disabled={isDeleting}
                     className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-[#64748B] hover:text-[#EF4444] hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     {t('electronicLibrary.card.delete')}
-                  </button>
+                  </button>}
                 </div>
               </div>
             </div>

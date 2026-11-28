@@ -29,6 +29,9 @@ function RequestCard({ request }: { request: SubscriptionRequest }) {
   const locale = useLocale();
   const update = useUpdateSubscriptionRequest();
   const remove = useDeleteSubscriptionRequest();
+  const { user } = useCurrentUser();
+  const canUpdate = can(user, 'subscriptions.update');
+  const canDelete = can(user, 'subscriptions.delete');
   const [notes, setNotes] = useState(request.owner_notes ?? '');
   const date = (iso: string) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
@@ -133,19 +136,19 @@ function RequestCard({ request }: { request: SubscriptionRequest }) {
           <label htmlFor={`notes-${request.id}`} className="text-[13px] font-medium text-[#4B5563]">{t('notes')}</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <textarea id={`notes-${request.id}`} rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('notesPlaceholder')} className="min-h-[44px] flex-1 resize-y rounded-xl border border-[#EEEEEE] px-3 py-2 text-[14px] focus:border-[#2137D6] focus:outline-none focus:ring-2 focus:ring-[#2137D6]/20" />
-            <button type="button" onClick={saveNotes} disabled={update.isPending || notes === (request.owner_notes ?? '')} className="self-start rounded-xl border border-[#2137D6]/30 px-4 py-2 text-[14px] font-semibold text-[#2137D6] transition hover:bg-[#F4F5FD] disabled:opacity-40">{t('saveNotes')}</button>
+            <button type="button" onClick={saveNotes} disabled={!canUpdate || update.isPending || notes === (request.owner_notes ?? '')} className="self-start rounded-xl border border-[#2137D6]/30 px-4 py-2 text-[14px] font-semibold text-[#2137D6] transition hover:bg-[#F4F5FD] disabled:opacity-40">{t('saveNotes')}</button>
           </div>
         </div>
         <div className="flex items-end gap-2">
           <label className="grid gap-1.5">
             <span className="text-[13px] font-medium text-[#4B5563]">{t('changeStatus')}</span>
-            <select value={request.status} onChange={(e) => setStatus(e.target.value as SubscriptionRequestStatus)} disabled={update.isPending} className="rounded-xl border border-[#EEEEEE] bg-white px-3 py-2.5 text-[14px] font-semibold text-[#111827] focus:border-[#2137D6] focus:outline-none">
+            <select value={request.status} onChange={(e) => setStatus(e.target.value as SubscriptionRequestStatus)} disabled={!canUpdate || update.isPending} className="rounded-xl border border-[#EEEEEE] bg-white px-3 py-2.5 text-[14px] font-semibold text-[#111827] focus:border-[#2137D6] focus:outline-none">
               {SUBSCRIPTION_REQUEST_STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
             </select>
           </label>
-          <button type="button" onClick={onDelete} disabled={remove.isPending} aria-label={t('delete')} title={t('delete')} className="rounded-xl p-2.5 text-[#9CA3AF] transition hover:bg-red-50 hover:text-red-600">
+          {canDelete && <button type="button" onClick={onDelete} disabled={remove.isPending} aria-label={t('delete')} title={t('delete')} className="rounded-xl p-2.5 text-[#9CA3AF] transition hover:bg-red-50 hover:text-red-600">
             <Trash2 className="h-5 w-5" />
-          </button>
+          </button>}
         </div>
       </div>
     </article>
@@ -161,7 +164,7 @@ export default function SubscriptionRequestsPage() {
   const [debouncedSearch] = useDebounce(search.trim(), 400);
   const { data, isLoading, isError, error, refetch } = useSubscriptionRequests({ status, search: debouncedSearch, page });
 
-  const forbidden = role !== undefined && role !== null && role !== 'Super Admin' && !(isSupervisor(user) && can(user, 'subscriptions.manage'))
+  const forbidden = role !== undefined && role !== null && role !== 'Super Admin' && !(isSupervisor(user) && can(user, 'subscriptions.view'))
     || (isError && /403|forbidden|unauthori[sz]ed/i.test(String((error as Error)?.message ?? '')));
   const tabs: (SubscriptionRequestStatus | undefined)[] = [undefined, ...SUBSCRIPTION_REQUEST_STATUSES];
   const total = data?.counts ? Object.values(data.counts).reduce((a, b) => a + b, 0) : 0;

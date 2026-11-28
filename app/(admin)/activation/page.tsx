@@ -20,11 +20,17 @@ import { useQuizzes } from '@/src/hooks/useQuizzes';
 import type { Code, Student, Course, Chapter, Library, LiveRoom, Quiz, ActivateCodeRequest } from '@/src/types';
 import toast from 'react-hot-toast';
 import { useTx } from '@/src/lib/ui-text';
+import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 
 type TabType = 'codes' | 'assign' | 'history';
 
 export default function ActivationPage() {
   const tx = useTx();
+  const permUser = useAuthStore((state) => state.user);
+  const canCreate = can(permUser, 'codes.create');
+  const canEdit = can(permUser, 'codes.edit');
+  const canDelete = can(permUser, 'codes.delete');
   const t = useTranslations();
   const [activeTab, setActiveTab] = useState<TabType>('codes');
   const [searchQuery, setSearchQuery] = useState('');
@@ -335,8 +341,8 @@ export default function ActivationPage() {
         <AdminPageHeader
           title={t('activation.pageTitle')}
           description={t('activation.pageDescription')}
-          actionLabel={t('activation.generateCodes')}
-          actionHref="/activation/generate"
+          actionLabel={canCreate ? t('activation.generateCodes') : undefined}
+          actionHref={canCreate ? '/activation/generate' : undefined}
         />
         <div className="bg-red-50 border border-red-200 rounded-xl p-8 text-center">
           <p className="text-red-600">{t('activation.messages.loadError')}: {error}</p>
@@ -359,8 +365,8 @@ export default function ActivationPage() {
       <AdminPageHeader
         title={t('activation.pageTitle')}
         description={t('activation.pageDescription')}
-        actionLabel={t('activation.generateCodes')}
-        actionHref="/activation/generate"
+        actionLabel={canCreate ? t('activation.generateCodes') : undefined}
+        actionHref={canCreate ? '/activation/generate' : undefined}
       />
 
       {/* Tabs */}
@@ -446,8 +452,8 @@ export default function ActivationPage() {
             columns={columns}
             isLoading={isLoadingPaginated}
             keyExtractor={(item) => item.id}
-            onDelete={handleDelete}
-            editHref={(item) => `/activation/${item.id}/edit`}
+            onDelete={canDelete ? handleDelete : undefined}
+            editHref={canEdit ? (item) => `/activation/${item.id}/edit` : undefined}
             emptyMessage={t('activation.messages.noCodesFound')}
           />
           {paginatedResponse?.meta && paginatedResponse.meta.last_page > 1 && (

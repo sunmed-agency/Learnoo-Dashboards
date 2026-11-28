@@ -31,6 +31,7 @@ import { api } from '@/src/lib/api';
 import { CopyShareLinkButton } from '@/src/components/share/ShareLink';
 import { examShareUrl } from '@/src/lib/share-links';
 import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 import {
   buildExamFormData,
   getQuizCourseIds,
@@ -55,7 +56,13 @@ function useDebouncedValue<T>(value: T, delay: number) {
 }
 
 export function ExamManagementList({ basePath }: ExamManagementListProps) {
-  const canDelete = useAuthStore((state) => state.user?.attributes.role === 'Super Admin');
+  // Each button only for whoever may do it (supervisors: their exam permissions; the owner: everything).
+  const user = useAuthStore((state) => state.user);
+  const role = user?.attributes.role;
+  const canDelete = role === 'Super Admin' || (role === 'Admin' && can(user, 'exams.delete'));
+  const canCreate = can(user, 'exams.create');
+  const canEdit = can(user, 'exams.edit');
+  const canResults = can(user, 'exams.results');
   const t = useTranslations('exams');
   const commonT = useTranslations('common');
   const locale = useLocale();
@@ -188,8 +195,8 @@ export function ExamManagementList({ basePath }: ExamManagementListProps) {
       <AdminPageHeader
         title={t('pageTitle')}
         description={t('pageDescription')}
-        actionLabel={t('createExam')}
-        actionHref={`${basePath}/create`}
+        actionLabel={canCreate ? t('createExam') : undefined}
+        actionHref={canCreate ? `${basePath}/create` : undefined}
       />
 
       <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
@@ -306,7 +313,7 @@ export function ExamManagementList({ basePath }: ExamManagementListProps) {
                         <td className="px-4 py-4">
                           <button
                             type="button"
-                            disabled={isUpdating}
+                            disabled={isUpdating || !canEdit}
                             onClick={() => void updateQuiz(quiz, {
                               status: quiz.attributes.status === 'active' ? 'draft' : 'active',
                             })}
@@ -322,7 +329,7 @@ export function ExamManagementList({ basePath }: ExamManagementListProps) {
                         <td className="px-4 py-4">
                           <button
                             type="button"
-                            disabled={isUpdating}
+                            disabled={isUpdating || !canEdit}
                             onClick={() => {
                               const currentVal = quiz.attributes.is_public;
                               let nextVal: 'true' | 'false' | 'included' = 'false';
@@ -344,18 +351,18 @@ export function ExamManagementList({ basePath }: ExamManagementListProps) {
                           </button>
                         </td>
                         <td className="px-4 py-4">
-                          <Link
+                          {canResults && <Link
                             href={`${basePath}/${quiz.id}/results`}
                             className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#EFF6FF] px-3 py-2 text-xs font-bold text-[#2137D6] transition hover:bg-[#E0E7FF]"
                           >
                             <BarChart3 className="h-4 w-4" />
                             {t('results')}
-                          </Link>
+                          </Link>}
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex items-center gap-1.5">
                             <CopyShareLinkButton url={examShareUrl(quiz.id, locale)} />
-                            <button
+                            {canCreate && <button
                               type="button"
                               onClick={() => void handleCopyQuiz(quiz)}
                               disabled={copyingQuizId === quiz.id}
@@ -368,15 +375,15 @@ export function ExamManagementList({ basePath }: ExamManagementListProps) {
                               ) : (
                                 <Copy className="h-4 w-4" />
                               )}
-                            </button>
-                            <Link
+                            </button>}
+                            {canEdit && <Link
                               href={`${basePath}/${quiz.id}/edit`}
                               aria-label={t('editExam', { title })}
                               title={commonT('edit')}
                               className="rounded-full p-2 text-[#64748B] transition hover:bg-blue-50 hover:text-[#2137D6]"
                             >
                               <Pencil className="h-4 w-4" />
-                            </Link>
+                            </Link>}
                             {canDelete && <button
                               type="button"
                               onClick={() => setSelectedQuiz(quiz)}

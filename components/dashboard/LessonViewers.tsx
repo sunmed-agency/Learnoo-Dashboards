@@ -23,8 +23,8 @@ export default function LessonViewers({ chapterId }: { chapterId: number }) {
     queryKey: debouncedSearch ? ['lessonViewers', chapterId, page, debouncedSearch] : ['lessonViewers', chapterId, page],
     queryFn: () => debouncedSearch ? api.chapters.viewers(chapterId, page, debouncedSearch) : api.chapters.viewers(chapterId, page),
   });
-  // The adjust API is admin-only; supervisors also need views.manage. Hidden when the lesson has no limit.
-  const canAdjust = (role === 'Admin' || role === 'Super Admin') && can(user, 'views.manage') && !!data?.max_views;
+  // The adjust API is admin-only; supervisors also need views.adjust. Hidden when the lesson has no limit.
+  const canAdjust = (role === 'Admin' || role === 'Super Admin') && can(user, 'views.adjust') && !!data?.max_views;
   const n = Math.floor(Number(amount));
   const validAmount = Number.isFinite(n) && n >= 1 && n <= 100;
   const unlimited = ar ? 'غير محدود' : 'Unlimited';

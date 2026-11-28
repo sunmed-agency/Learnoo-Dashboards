@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { TreeNode } from "./useMillerState";
 import { useCurrentUser } from "@/src/hooks/useAuth";
-import { can } from "@/src/lib/permissions";
+import { canTree } from "@/src/lib/permissions";
 import { useTx } from '@/src/lib/ui-text';
 
 interface ColumnItemProps {
@@ -89,7 +89,10 @@ const ActionBtn = forwardRef<HTMLButtonElement, {
   title: string;
   className?: string;
   children: React.ReactNode;
-}>(({ onClick, title, className = "", children }, ref) => {
+  /** Not allowed for this user: not shown. */
+  hidden?: boolean;
+}>(({ onClick, title, className = "", children, hidden }, ref) => {
+  if (hidden) return null;
   return (
     <button
       ref={ref}
@@ -117,8 +120,7 @@ export function ColumnItem({
   const tx = useTx();
   const locale = useLocale();
   const { user } = useCurrentUser();
-  // Supervisors without "structure.manage" see the tree read-only.
-  const canManageTree = can(user, "structure.manage");
+  // Supervisors see only the add / edit / delete buttons they were given (per section).
   const hasChildren = item.children && item.children.length > 0;
   const [addDropdownOpen, setAddDropdownOpen] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -158,10 +160,10 @@ export function ColumnItem({
         if (isInstructor) return null;
         return (
           <>
-            <ActionBtn onClick={() => onAdd("center", item.id)} title={tx("Add Center")} className="text-teal-500 hover:bg-teal-50">
+            <ActionBtn hidden={!canTree(user, "center", "create")} onClick={() => onAdd("center", item.id)} title={tx("Add Center")} className="text-teal-500 hover:bg-teal-50">
               <MapPin className="w-3 h-3" />
             </ActionBtn>
-            {/* <ActionBtn onClick={() => onAdd("faculty", item.id)} title={tx("Add Faculty")} className="text-pink-500 hover:bg-pink-50">
+            {/* <ActionBtn hidden={!canTree(user, "faculty", "create")} onClick={() => onAdd("faculty", item.id)} title={tx("Add Faculty")} className="text-pink-500 hover:bg-pink-50">
               <Award className="w-3 h-3" />
             </ActionBtn> */}
           </>
@@ -169,14 +171,14 @@ export function ColumnItem({
       case "center":
         if (isInstructor) return null;
         return (
-          <ActionBtn onClick={() => onAdd("faculty", item.id)} title={tx("Add Faculty")} className="text-pink-500 hover:bg-pink-50">
+          <ActionBtn hidden={!canTree(user, "faculty", "create")} onClick={() => onAdd("faculty", item.id)} title={tx("Add Faculty")} className="text-pink-500 hover:bg-pink-50">
             <Award className="w-3 h-3" />
           </ActionBtn>
         );
       case "faculty":
         if (isInstructor) return null;
         return (
-          <ActionBtn onClick={() => onAdd("department", item.id)} title={tx("Add Department")} className="text-blue-500 hover:bg-blue-50">
+          <ActionBtn hidden={!canTree(user, "department", "create")} onClick={() => onAdd("department", item.id)} title={tx("Add Department")} className="text-blue-500 hover:bg-blue-50">
             <GraduationCap className="w-3 h-3" />
           </ActionBtn>
         );
@@ -184,11 +186,11 @@ export function ColumnItem({
         return (
           <>
             {!isInstructor && (
-              <ActionBtn onClick={() => onAdd("department", item.id)} title={tx("Add Sub-Department")} className="text-blue-400 hover:bg-blue-50">
+              <ActionBtn hidden={!canTree(user, "department", "create")} onClick={() => onAdd("department", item.id)} title={tx("Add Sub-Department")} className="text-blue-400 hover:bg-blue-50">
                 <GraduationCap className="w-3 h-3" />
               </ActionBtn>
             )}
-            <ActionBtn onClick={() => onAdd("course", item.id)} title={tx("Add Course")} className="text-amber-500 hover:bg-amber-50">
+            <ActionBtn hidden={!canTree(user, "course", "create")} onClick={() => onAdd("course", item.id)} title={tx("Add Course")} className="text-amber-500 hover:bg-amber-50">
               <BookOpen className="w-3 h-3" />
             </ActionBtn>
           </>
@@ -196,10 +198,10 @@ export function ColumnItem({
       case "course":
         return (
           <>
-            <ActionBtn onClick={() => onAdd("lecture", item.id)} title={tx("Add Lecture")} className="text-purple-500 hover:bg-purple-50">
+            <ActionBtn hidden={!canTree(user, "lecture", "create")} onClick={() => onAdd("lecture", item.id)} title={tx("Add Lecture")} className="text-purple-500 hover:bg-purple-50">
               <Plus className="w-3 h-3" />
             </ActionBtn>
-            <ActionBtn onClick={() => onAdd("note", item.id)} title={tx("Add Note")} className="text-slate-500 hover:bg-slate-50">
+            <ActionBtn hidden={!canTree(user, "note", "create")} onClick={() => onAdd("note", item.id)} title={tx("Add Note")} className="text-slate-500 hover:bg-slate-50">
               <FileText className="w-3 h-3" />
             </ActionBtn>
           </>
@@ -209,6 +211,7 @@ export function ColumnItem({
           <div className="relative">
             <ActionBtn
               ref={addButtonRef}
+              hidden={!canTree(user, "chapter", "create")}
               onClick={() => openDropdown()}
               title={tx("Add Lesson")}
               className={addDropdownOpen ? "text-orange-600 bg-orange-100" : "text-orange-400 hover:bg-orange-50"}
@@ -262,10 +265,10 @@ export function ColumnItem({
     if (item.type !== "chapter" || !onCopyMove) return null;
     return (
       <>
-        <ActionBtn onClick={() => onCopyMove(item, "copy")} title={tx("Copy")} className="text-blue-400 hover:bg-blue-50">
+        <ActionBtn hidden={!canTree(user, "chapter", "create")} onClick={() => onCopyMove(item, "copy")} title={tx("Copy")} className="text-blue-400 hover:bg-blue-50">
           <Copy className="w-3 h-3" />
         </ActionBtn>
-        <ActionBtn onClick={() => onCopyMove(item, "move")} title={tx("Move")} className="text-purple-400 hover:bg-purple-50">
+        <ActionBtn hidden={!canTree(user, "chapter", "edit")} onClick={() => onCopyMove(item, "move")} title={tx("Move")} className="text-purple-400 hover:bg-purple-50">
           <ArrowRightLeft className="w-3 h-3" />
         </ActionBtn>
       </>
@@ -315,25 +318,25 @@ export function ColumnItem({
         {hasChildren && <ChevronRight className="w-3 h-3 text-slate-400 flex-shrink-0" />}
       </div>
 
-      {/* Row 2: action buttons — hidden for supervisors who may only view the tree */}
-      {canManageTree && <div className="flex items-center gap-0.5">
+      {/* Row 2: action buttons — each one only for those allowed to do it */}
+      <div className="flex items-center gap-0.5">
         {renderAddButtons()}
         {renderCopyMove()}
 
         {/* Edit */}
-        {(!isInstructor || ["course", "lecture", "chapter", "note"].includes(item.type)) && (
+        {(!isInstructor || ["course", "lecture", "chapter", "note"].includes(item.type)) && canTree(user, item.type, "edit") && (
         <ActionBtn onClick={() => onEdit(item)} title={tx("Edit")} className="text-gray-400 hover:text-orange-600 hover:bg-orange-50">
           <Edit className="w-3 h-3" />
         </ActionBtn>
         )}
 
         {/* Delete */}
-        {(!isInstructor || ["lecture", "chapter", "note"].includes(item.type)) && (
+        {(!isInstructor || ["lecture", "chapter", "note"].includes(item.type)) && canTree(user, item.type, "delete") && (
           <ActionBtn onClick={() => onDelete(item)} title={tx("Delete")} className="text-gray-400 hover:text-red-600 hover:bg-red-50">
             <Trash2 className="w-3 h-3" />
           </ActionBtn>
         )}
-      </div>}
+      </div>
     </div>
   );
 }

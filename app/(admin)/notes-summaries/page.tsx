@@ -14,6 +14,8 @@ import {
   Loader2
 } from 'lucide-react';
 import Link from 'next/link';
+import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 import { useNotes, useDeleteNote, useUpdateNote } from '@/src/hooks/useNotes';
 import type { Note } from '@/src/types';
 
@@ -44,6 +46,10 @@ function formatDate(dateString: string | null): string {
 
 export default function NotesSummariesPage() {
   const t = useTranslations('notesSummaries');
+  const permUser = useAuthStore((state) => state.user);
+  const canCreate = can(permUser, 'notes.create');
+  const canEdit = can(permUser, 'notes.edit');
+  const canDelete = can(permUser, 'notes.delete');
   const ar = useLocale() === 'ar';
   const [page, setPage] = useState(1);
   const { mutate: updateNote, isLoading: isUpdating } = useUpdateNote();
@@ -102,13 +108,13 @@ export default function NotesSummariesPage() {
           <h1 className="text-2xl font-bold text-[#1E293B]">{t('pageTitle')}</h1>
           <p className="text-sm text-[#64748B] mt-0.5">{t('pageDescription')}</p>
         </div>
-        <Link
+        {canCreate && <Link
           href="/notes-summaries/add"
           className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
         >
           <Plus className="w-4 h-4" />
           {t('addNote')}
-        </Link>
+        </Link>}
       </div>
 
       {/* Filters */}
@@ -225,22 +231,22 @@ export default function NotesSummariesPage() {
                       >
                         <Eye className="w-4 h-4" />
                       </Link>
-                      <Link 
+                      {canEdit && <Link 
                         href={`/notes-summaries/${note.id}/edit`}
                         className="p-2 text-[#94A3B8] hover:text-[#4F46E5] hover:bg-indigo-50 rounded-lg transition-all"
                       >
                         <Edit2 className="w-4 h-4" />
-                      </Link>
+                      </Link>}
                       <button className="p-2 text-[#94A3B8] hover:text-[#4F46E5] hover:bg-indigo-50 rounded-lg transition-all">
                         <Pin className="w-4 h-4" />
                       </button>
-                      <button 
+                      {canDelete && <button 
                         onClick={() => handleDelete(parseInt(note.id))}
                         disabled={isDeleting}
                         className="p-2 text-[#94A3B8] hover:text-[#EF4444] hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
                       >
                         <Trash2 className="w-4 h-4" />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>

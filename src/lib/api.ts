@@ -1796,7 +1796,9 @@ export const studentNotesApi = {
 export type LocalizedLabel = { ar: string; en: string };
 export interface PermissionCatalog {
   groups: { key: string; label: LocalizedLabel }[];
-  permissions: { key: string; group: string; label: LocalizedLabel; requires: string[] }[];
+  /** Dashboard sections; each permission is one action (view / add / edit / delete ...) of a section. */
+  modules?: { key: string; group: string; label: LocalizedLabel; hint?: LocalizedLabel }[];
+  permissions: { key: string; group: string; module?: string; action?: LocalizedLabel; label: LocalizedLabel; requires: string[] }[];
   presets: { key: string; label: LocalizedLabel; permissions: string[] }[];
   profiles?: PermissionProfile[];
 }

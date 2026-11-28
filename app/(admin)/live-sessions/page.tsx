@@ -12,6 +12,7 @@ import { usePaginatedLiveRooms, useDeleteLiveRoom } from '@/src/hooks/useLiveRoo
 import { getCourseTitle } from '@/src/lib/student-live-room';
 import { liveSessionShareUrl } from '@/src/lib/share-links';
 import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 import type { LiveRoom } from '@/src/types';
 import { toast } from 'react-hot-toast';
 
@@ -69,7 +70,10 @@ function getDuration(startedAt: string, endedAt?: string | null): string {
 }
 
 export default function LiveSessionsPage() {
-  const canDelete = useAuthStore((state) => state.user?.attributes.role === 'Super Admin');
+  const permUser = useAuthStore((state) => state.user);
+  const canDelete = permUser?.attributes.role === 'Super Admin' || (permUser?.attributes.role === 'Admin' && can(permUser, 'live.delete'));
+  const canCreate = can(permUser, 'live.create');
+  const canEdit = can(permUser, 'live.edit');
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -123,12 +127,12 @@ export default function LiveSessionsPage() {
           <h1 className="text-2xl font-bold text-[#1E293B]">{t('liveSessions.pageTitle')}</h1>
           <p className="text-[#64748B] mt-1 text-[14px]">{t('liveSessions.pageDescription')}</p>
         </div>
-        <Link href="/live-sessions/schedule">
+        {canCreate && <Link href="/live-sessions/schedule">
           <button className="bg-[#2563EB] text-white px-6 py-2.5 rounded-xl font-bold text-[14px] flex items-center gap-2 hover:bg-[#1D4ED8] transition-all shadow-md shadow-blue-200">
             <Plus className="w-5 h-5" />
             {t('liveSessions.scheduleSession')}
           </button>
-        </Link>
+        </Link>}
       </div>
 
       {/* Search */}
@@ -164,7 +168,7 @@ export default function LiveSessionsPage() {
                 {...cardProps}
                 onStart={() => handleStart(room.id)}
                 onDetails={() => router.push(`/live-sessions/${room.id}`)}
-                onEdit={() => router.push(`/live-sessions/${room.id}/edit`)}
+                onEdit={canEdit ? () => router.push(`/live-sessions/${room.id}/edit`) : undefined}
                 shareUrl={liveSessionShareUrl(room.id, locale)}
                 onDelete={canDelete ? () => handleDelete(room.id) : undefined}
               />

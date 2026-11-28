@@ -31,6 +31,8 @@ import { API_BASE_URL } from '@/src/lib/api';
 import { buildDiscussionTree } from '@/components/student/watch/watchChapterDiscussionUtils';
 import { discussionRoleBadgeKey } from '@/src/lib/discussion-role-badge';
 import { useTx } from '@/src/lib/ui-text';
+import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 
 export default function AdminDiscussionsPage() {
   const t = useTranslations('discussions');
@@ -241,6 +243,10 @@ const DiscussionNode = ({
   setVideoModalData
 }: any) => {
   const tx = useTx();
+  // Reply / delete only for whoever may do it (supervisors: their discussion permissions).
+  const permUser = useAuthStore((state) => state.user);
+  const canReply = can(permUser, 'discussions.reply');
+  const canDelete = can(permUser, 'discussions.delete');
   const [showReplies, setShowReplies] = useState(false);
   const hasReplies = discussion.replies?.length > 0;
   const isReplyComposerOpen = replyingTo === discussion.id;
@@ -316,7 +322,7 @@ const DiscussionNode = ({
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <button
+            {canReply && <button
               onClick={() => {
                 setReplyingTo(replyingTo === discussion.id ? null : discussion.id);
               }}
@@ -324,14 +330,14 @@ const DiscussionNode = ({
               title={t('reply')}
             >
               <Reply className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </button>}
+            {canDelete && <button
               onClick={() => handleDelete(Number(discussion.id))}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-[#64748B] hover:bg-red-50 hover:text-red-500 transition-colors"
               title={t('delete')}
             >
               <Trash2 className="h-3.5 w-3.5" />
-            </button>
+            </button>}
           </div>
         </div>
 

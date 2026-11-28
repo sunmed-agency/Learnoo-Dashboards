@@ -1,40 +1,14 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import toast from 'react-hot-toast';
-import { Info, Link2, Loader2, X } from 'lucide-react';
+import { Info, Loader2, X } from 'lucide-react';
 import PasswordInput from '@/components/ui/PasswordInput';
+import PermissionMatrix, { Switch, withRequirements } from '@/components/supervisors/PermissionMatrix';
 import api, { ApiError, getApiErrorMessage, type PermissionCatalog, type Supervisor, type SupervisorInput } from '@/src/lib/api';
 
-type Permission = PermissionCatalog['permissions'][number];
-
-/** Adds every permission the given ones require, transitively. */
-export function withRequirements(keys: Iterable<string>, catalog: PermissionCatalog): Set<string> {
-  const byKey = new Map(catalog.permissions.map((p) => [p.key, p]));
-  const result = new Set<string>();
-  const stack = [...keys];
-  while (stack.length) {
-    const key = stack.pop()!;
-    if (result.has(key)) continue;
-    result.add(key);
-    byKey.get(key)?.requires.forEach((r) => { if (!result.has(r)) stack.push(r); });
-  }
-  return result;
-}
-
-/** Every permission that (transitively) requires one of the given ones. */
-function dependentsOf(keys: Iterable<string>, catalog: PermissionCatalog): Set<string> {
-  const result = new Set<string>(keys);
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const p of catalog.permissions) {
-      if (!result.has(p.key) && p.requires.some((r) => result.has(r))) { result.add(p.key); grew = true; }
-    }
-  }
-  return result;
-}
+export { withRequirements } from '@/components/supervisors/PermissionMatrix';
 
 const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((k) => b.has(k));
 
@@ -46,22 +20,6 @@ export function matchingPreset(permissions: string[], catalog: PermissionCatalog
 
 const inputClass = 'w-full rounded-xl border border-[#EEEEEE] bg-white px-3 py-2.5 text-[14px] text-[#111827] focus:border-[#2137D6] focus:outline-none focus:ring-2 focus:ring-[#2137D6]/20';
 const labelClass = 'text-[13px] font-medium text-[#4B5563]';
-
-function Switch({ checked, onChange, label, id }: { checked: boolean; onChange: (value: boolean) => void; label: string; id?: string }) {
-  return (
-    <button
-      id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${checked ? 'bg-[#2137D6]' : 'bg-[#D1D5DB]'}`}
-    >
-      <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[22px] rtl:-translate-x-[22px]' : 'translate-x-0.5 rtl:-translate-x-0.5'}`} />
-    </button>
-  );
-}
 
 interface Props {
   catalog: PermissionCatalog;
@@ -94,8 +52,6 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  const byKey = useMemo(() => new Map(catalog.permissions.map((p) => [p.key, p])), [catalog]);
-  const names = (keys: Iterable<string>) => [...keys].map((k) => (byKey.get(k) ? label(byKey.get(k)!.label) : k)).join(ar ? '، ' : ', ');
   const activePreset = custom || profileId !== null || fullAccess ? undefined : matchingPreset([...permissions], catalog);
   const allAccess = fullAccess || Boolean(profile?.full_access);
 
@@ -114,24 +70,10 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
     return next;
   });
 
-  const turnOn = (keys: string[]) => {
-    const next = withRequirements([...permissions, ...keys], catalog);
-    const extra = [...next].filter((k) => !permissions.has(k) && !keys.includes(k));
+  const changePermissions = (next: Set<string>) => {
+    setCustom(true); setProfileId(null); setFullAccess(false); setNote(null);
     setPermissions(next);
-    setNote(extra.length ? (ar ? `اتشغّل معاها تلقائيًا (لازمة عشان تشتغل): ${names(extra)}` : `Also turned on (required): ${names(extra)}`) : null);
     clearError('permissions');
-  };
-
-  const turnOff = (keys: string[]) => {
-    const removed = dependentsOf(keys.filter((k) => permissions.has(k)), catalog);
-    const extra = [...removed].filter((k) => permissions.has(k) && !keys.includes(k));
-    setPermissions(new Set([...permissions].filter((k) => !removed.has(k))));
-    setNote(extra.length ? (ar ? `اتقفل معاها كمان لأنها معتمدة عليها: ${names(extra)}` : `Also turned off (they depend on it): ${names(extra)}`) : null);
-  };
-
-  const togglePermission = (permission: Permission, on: boolean) => {
-    setCustom(true); setProfileId(null); setFullAccess(false);
-    if (on) turnOn([permission.key]); else turnOff([permission.key]);
   };
 
   const choosePreset = (key: string | null) => {
@@ -333,46 +275,7 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
                 <Info className="mt-0.5 h-4 w-4 shrink-0" />{note}
               </p>
             )}
-            <div className="space-y-3">
-              {catalog.groups.map((group) => {
-                const items = catalog.permissions.filter((p) => p.group === group.key);
-                if (!items.length) return null;
-                const on = items.filter((p) => permissions.has(p.key)).length;
-                return (
-                  <fieldset key={group.key} className="rounded-2xl border border-[#EEEEEE] p-4">
-                    <legend className="sr-only">{label(group.label)}</legend>
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <span aria-hidden="true" className="text-[14px] font-bold text-[#111827]">{label(group.label)}</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[12px] text-[#6B7280]">{ar ? `${on} من ${items.length}` : `${on} of ${items.length}`}</span>
-                        <button type="button" onClick={() => { setCustom(true); turnOn(items.map((p) => p.key)); }} disabled={on === items.length} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#2137D6] hover:bg-[#F4F5FD] disabled:opacity-40">{ar ? 'الكل' : 'All'}</button>
-                        <button type="button" onClick={() => { setCustom(true); turnOff(items.map((p) => p.key)); }} disabled={on === 0} className="rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[#6B7280] hover:bg-[#F3F4F6] disabled:opacity-40">{ar ? 'ولا حاجة' : 'None'}</button>
-                      </div>
-                    </div>
-                    <ul className="divide-y divide-[#F3F4F6]">
-                      {items.map((permission) => {
-                        const checked = permissions.has(permission.key);
-                        const id = `perm-${permission.key.replace(/[^a-z0-9_-]/gi, '-')}`;
-                        return (
-                          <li key={permission.key} className="flex items-center justify-between gap-3 py-2.5">
-                            <div className="min-w-0">
-                              <label htmlFor={id} className="cursor-pointer text-[14px] text-[#111827]">{label(permission.label)}</label>
-                              {permission.requires.length > 0 && (
-                                <p className="mt-0.5 flex items-center gap-1 text-[12px] text-[#6B7280]">
-                                  <Link2 className="h-3 w-3 shrink-0" />
-                                  {ar ? `بتحتاج: ${names(permission.requires)}` : `Needs: ${names(permission.requires)}`}
-                                </p>
-                              )}
-                            </div>
-                            <Switch id={id} checked={checked} onChange={(value) => togglePermission(permission, value)} label={label(permission.label)} />
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </fieldset>
-                );
-              })}
-            </div>
+            <PermissionMatrix catalog={catalog} value={permissions} onChange={changePermissions} />
           </section>
           )}
         </div>

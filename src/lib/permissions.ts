@@ -5,11 +5,25 @@
  */
 
 export type PermissionKey =
-  | 'dashboard.view'
-  | 'structure.view' | 'structure.manage' | 'views.manage' | 'exams.manage' | 'live.manage' | 'notes.manage' | 'library.manage' | 'schedules.manage'
-  | 'students.view' | 'students.manage' | 'devices.manage' | 'activation.codes' | 'activation.sheet' | 'preactivations.manage' | 'subscriptions.manage'
-  | 'community.manage' | 'discussions.manage'
-  | 'notifications.send' | 'support.manage' | 'downloads.view';
+  | 'dashboard.view' | 'finance.view'
+  | 'structure.view' | 'structure.create' | 'structure.edit' | 'structure.delete'
+  | 'content.create' | 'content.edit' | 'content.delete' | 'content.approve'
+  | 'views.view' | 'views.adjust'
+  | 'exams.view' | 'exams.create' | 'exams.edit' | 'exams.delete' | 'exams.results' | 'exams.grade'
+  | 'live.view' | 'live.create' | 'live.edit' | 'live.delete'
+  | 'notes.view' | 'notes.create' | 'notes.edit' | 'notes.delete'
+  | 'library.view' | 'library.create' | 'library.edit' | 'library.delete'
+  | 'schedules.view' | 'schedules.upload' | 'schedules.delete'
+  | 'students.view' | 'students.notes' | 'students.create' | 'students.edit' | 'students.delete' | 'students.deactivate' | 'students.archive'
+  | 'devices.view' | 'devices.approve' | 'devices.cancel' | 'devices.reset'
+  | 'codes.view' | 'codes.create' | 'codes.edit' | 'codes.delete' | 'activation.sheet'
+  | 'preactivations.view' | 'preactivations.delete'
+  | 'subscriptions.view' | 'subscriptions.update' | 'subscriptions.delete'
+  | 'community.view' | 'community.create' | 'community.edit' | 'community.delete'
+  | 'discussions.view' | 'discussions.reply' | 'discussions.edit' | 'discussions.delete'
+  | 'notifications.send'
+  | 'support.view' | 'support.reply' | 'support.update' | 'support.delete'
+  | 'downloads.view';
 
 type UserLike = { attributes?: { permissions?: string[] | null; role?: string } } | null | undefined;
 
@@ -37,22 +51,24 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   ['/departments', 'structure.view'],
   ['/universities', 'structure.view'], ['/faculties', 'structure.view'], ['/centers', 'structure.view'], ['/levels', 'structure.view'],
   ['/courses', 'structure.view'], ['/lectures', 'structure.view'], ['/chapters', 'structure.view'], ['/content-manager', 'structure.view'],
-  ['/exams', 'exams.manage'],
-  ['/question-bank', 'exams.manage'],
-  ['/live-sessions', 'live.manage'],
-  ['/notes-summaries', 'notes.manage'],
-  ['/electronic-library', 'library.manage'],
-  ['/schedules', 'schedules.manage'],
+  ['/exams/create', 'exams.create'],
+  ['/exams', 'exams.view'],
+  ['/question-bank', 'exams.view'],
+  ['/live-sessions', 'live.view'],
+  ['/notes-summaries', 'notes.view'],
+  ['/electronic-library', 'library.view'],
+  ['/schedules', 'schedules.view'],
+  ['/students/add', 'students.create'],
   ['/students', 'students.view'],
   ['/guardians', 'students.view'],
-  ['/device-requests', 'devices.manage'],
-  ['/activation', 'activation.codes'], // codes only; sheet activation is in the academic plan
-  ['/pre-activations', 'preactivations.manage'],
-  ['/subscription-requests', 'subscriptions.manage'],
-  ['/community', 'community.manage'],
-  ['/discussions', 'discussions.manage'],
+  ['/device-requests', 'devices.view'],
+  ['/activation', 'codes.view'], // codes only; sheet activation is in the academic plan
+  ['/pre-activations', 'preactivations.view'],
+  ['/subscription-requests', 'subscriptions.view'],
+  ['/community', 'community.view'],
+  ['/discussions', 'discussions.view'],
   ['/notifications', 'notifications.send'],
-  ['/issues', 'support.manage'],
+  ['/issues', 'support.view'],
   ['/downloads', 'downloads.view'],
   // Profile settings only; every other settings page is for full admins.
   ['/settings/profile', ''],
@@ -72,4 +88,16 @@ export function canOpenPage(user: UserLike, pathname: string): boolean {
 export function supervisorHome(user: UserLike): string {
   const first = PAGE_PERMISSIONS.find(([prefix, permission]) => permission !== '' && can(user, permission) && prefix !== '/universities');
   return first?.[0] ?? '/settings/profile';
+}
+
+/** Which permission section an academic-plan item belongs to. */
+export function treeModule(type: string): 'structure' | 'content' | 'notes' {
+  if (type === 'course' || type === 'lecture' || type === 'chapter') return 'content';
+  if (type === 'note') return 'notes';
+  return 'structure';
+}
+
+/** May this user add / edit / delete this kind of academic-plan item? (Owner and full admins: always.) */
+export function canTree(user: UserLike, type: string, action: 'create' | 'edit' | 'delete'): boolean {
+  return can(user, `${treeModule(type)}.${action}`);
 }

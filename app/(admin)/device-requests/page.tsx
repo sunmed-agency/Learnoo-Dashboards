@@ -12,7 +12,9 @@ import { can } from '@/src/lib/permissions';
 export default function DeviceRequestsPage() {
   const ar = useLocale() === 'ar';
   const { role, user } = useCurrentUser();
-  const allowed = role === 'Super Admin' || (role === 'Admin' && can(user, 'devices.manage'));
+  const allowed = role === 'Super Admin' || (role === 'Admin' && can(user, 'devices.view'));
+  const canApprove = can(user, 'devices.approve');
+  const canCancel = can(user, 'devices.cancel');
   const [devices, setDevices] = useState<DeviceTransfer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -73,12 +75,12 @@ export default function DeviceRequestsPage() {
             {typeof device.remaining_device_transfers === 'number' && <p className="mt-0.5 text-sm text-[#64748B]">{ar ? `مرات تغيير الجهاز المتبقية: ${device.remaining_device_transfers} من 2` : `Device changes remaining: ${device.remaining_device_transfers} of 2`}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy === device.id || device.remaining_device_transfers === 0} onClick={() => resolveDevice(device.id, 'approve')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#2137D6] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1C2EB8] disabled:opacity-50">
+            {canApprove && <button type="button" disabled={busy === device.id || device.remaining_device_transfers === 0} onClick={() => resolveDevice(device.id, 'approve')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#2137D6] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1C2EB8] disabled:opacity-50">
               {busy === device.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{ar ? 'اعتماد الجهاز الجديد' : 'Approve new device'}
-            </button>
-            <button type="button" disabled={busy === device.id} onClick={() => resolveDevice(device.id, 'cancel')} className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
+            </button>}
+            {canCancel && <button type="button" disabled={busy === device.id} onClick={() => resolveDevice(device.id, 'cancel')} className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
               <X className="h-4 w-4" />{ar ? 'إلغاء الطلب' : 'Cancel request'}
-            </button>
+            </button>}
           </div>
         </div>
         <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">

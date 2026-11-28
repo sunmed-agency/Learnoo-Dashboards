@@ -25,7 +25,7 @@ const displayName = (doc: Attachment) => (doc.attributes.name ?? "").replace(/\.
  * its first page at the same size; tapping opens the image full screen (zoom) or the PDF viewer.
  * Staff can replace or delete each schedule.
  */
-export default function SchedulesBoard({ canUpload = false }: { canUpload?: boolean }) {
+export default function SchedulesBoard({ canUpload = false, canDelete = canUpload }: { canUpload?: boolean; canDelete?: boolean }) {
   const ar = useLocale() === "ar";
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -285,9 +285,9 @@ export default function SchedulesBoard({ canUpload = false }: { canUpload?: bool
                         {doc.attributes.created_at ? ` · ${new Date(doc.attributes.created_at).toLocaleDateString(ar ? "ar-EG" : "en-GB")}` : ""}
                       </p>
                     </div>
-                    {canUpload ? (
+                    {canUpload || canDelete ? (
                       <div className="flex shrink-0 items-center gap-1">
-                        <button
+                        {canUpload && <button
                           type="button"
                           disabled={busy}
                           onClick={() => {
@@ -299,8 +299,8 @@ export default function SchedulesBoard({ canUpload = false }: { canUpload?: bool
                           aria-label={ar ? "استبدال الملف" : "Replace file"}
                         >
                           <RefreshCw className="h-4 w-4" />
-                        </button>
-                        <button
+                        </button>}
+                        {canDelete && <button
                           type="button"
                           disabled={busy}
                           onClick={() => void remove(subject.id, doc)}
@@ -309,7 +309,7 @@ export default function SchedulesBoard({ canUpload = false }: { canUpload?: bool
                           aria-label={ar ? "حذف الجدول" : "Delete schedule"}
                         >
                           <Trash2 className="h-4 w-4" />
-                        </button>
+                        </button>}
                       </div>
                     ) : null}
                   </div>

@@ -20,6 +20,8 @@ import { useDepartments } from '@/src/hooks/useDepartments';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 import type { Post, SocialLink, CreatePostRequest, University, Faculty, Center, Department, Course } from '@/src/types';
 import { useTx } from '@/src/lib/ui-text';
+import { useAuthStore } from '@/src/stores/authStore';
+import { can } from '@/src/lib/permissions';
 
 type NodeType = 'university' | 'faculty' | 'center' | 'department' | 'course';
 
@@ -410,6 +412,10 @@ function getTypeColor(type: string): string {
 
 export default function CommunityModerationPage() {
   const tx = useTx();
+  // Each action only for whoever may do it (supervisors: their community permissions).
+  const permUser = useAuthStore((state) => state.user);
+  const canEdit = can(permUser, 'community.edit');
+  const canDelete = can(permUser, 'community.delete');
   const t = useTranslations();
   const { data: postsData, isLoading, error, refetch } = usePosts(null);
   const { mutate: deletePost, isLoading: isDeleting } = useDeletePost();
@@ -450,6 +456,7 @@ export default function CommunityModerationPage() {
   };
 
   const handleDeleteComment = async (commentId: number) => {
+    if (!canDelete) return;
     if (!confirm(t('community.confirmations.deleteComment'))) return;
     try {
       await deleteComment(commentId);
@@ -926,18 +933,18 @@ export default function CommunityModerationPage() {
             )}
 
             <div className="mt-auto pt-4 border-t border-[#F1F5F9] flex items-center gap-4">
-              <button
+              {canEdit && <button
                 onClick={() => openSocialModal(link)}
                 className="text-[#94A3B8] hover:text-[#475569] transition-colors"
               >
                 <Edit2 className="w-[18px] h-[18px]" />
-              </button>
-              <button
+              </button>}
+              {canDelete && <button
                 onClick={() => handleDeleteSocialLink(link.id)}
                 className="text-[#94A3B8] hover:text-[#EF4444] transition-colors"
               >
                 <Trash2 className="w-[18px] h-[18px]" />
-              </button>
+              </button>}
             </div>
           </div>
         ))}
@@ -1055,14 +1062,14 @@ export default function CommunityModerationPage() {
 
                 <div className="flex items-center gap-3 ml-6 pt-1">
                   <>
-                    <button
+                    {canEdit && <button
                       onClick={() => startEdit(post)}
                       className="flex items-center gap-1.5 px-4 py-2 border border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC] rounded-xl text-sm font-bold transition-all"
                     >
                       <Edit2 className="w-4 h-4" />
                       {t('community.posts.actions.edit')}
-                    </button>
-                    {post.attributes.status === 'draft' ? (
+                    </button>}
+                    {!canEdit ? null : post.attributes.status === 'draft' ? (
                       <button
                         onClick={() => handlePublish(post)}
                         className="flex items-center gap-1.5 px-4 py-2 border border-[#E2E8F0] text-[#1E293B] hover:bg-[#F8FAFC] rounded-xl text-sm font-bold transition-all"
@@ -1079,14 +1086,14 @@ export default function CommunityModerationPage() {
                         {t('community.posts.actions.unpublish')}
                       </button>
                     )}
-                    <button
+                    {canDelete && <button
                       onClick={() => handleDelete(post.id)}
                       disabled={isDeleting}
                       className="flex items-center gap-1.5 px-4 py-2 bg-[#E11D48] hover:bg-[#BE123C] text-white rounded-xl text-sm font-bold transition-all shadow-sm shadow-rose-200 disabled:opacity-50"
                     >
                       <Trash className="w-4 h-4" />
                       {t('community.posts.actions.delete')}
-                    </button>
+                    </button>}
                   </>
                 </div>
               </div>

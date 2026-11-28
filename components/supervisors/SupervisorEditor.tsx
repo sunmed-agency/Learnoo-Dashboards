@@ -256,12 +256,7 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
             )}
           </section>
 
-          {allAccess ? (
-            <p className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-[13px] text-emerald-800" role="status">
-              <Info className="mt-0.5 h-4 w-4 shrink-0" />
-              {ar ? 'الحساب ده هيقدر يعمل كل حاجة الأدمن بيعملها. صفحات المالك بس (المشرفين، ملفات الصلاحيات، النسخ الاحتياطي) بتفضل ليك إنت.' : 'This account can do everything an admin can. Owner-only pages (supervisors, permission profiles, backups) stay yours.'}
-            </p>
-          ) : (
+          {allAccess ? null : (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-[15px] font-bold text-[#111827]">{ar ? 'الصلاحيات' : 'Permissions'}</h3>

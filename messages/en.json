@@ -3046,6 +3046,10 @@
     "featureControl": {
       "title": "Feature control",
       "description": "Turn platform features on or off: protection, library, single device and more."
+    },
+    "viewRule": {
+      "title": "View counting",
+      "description": "The share of a video a student must reach for a view to count."
     }
   },
   "electronicLibrary": {

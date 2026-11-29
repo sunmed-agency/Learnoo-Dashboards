@@ -57,6 +57,7 @@ import { isNoVideoUrl, isStudentChapterPdfVisible, isStudentChapterVideoPlayable
 import PdfPreviewModal from './PdfPreviewModal';
 import type { WatermarkResolution } from '@/src/lib/watermark-from-features';
 import { HlsVideoPlayer } from '@/components/student/watch/HlsVideoPlayer';
+import ViewMeterOverlay from '@/components/student/watch/ViewMeterOverlay';
 import { AuthorRoleBadge } from '@/components/student/AuthorRoleBadge';
 import { useTx } from '@/src/lib/ui-text';
 
@@ -646,7 +647,7 @@ export default function ChapterWatchView({
     setIsCapturingMoment(false);
   }, [chapterId]);
 
-  useChapterViewRecording({
+  const watchMeter = useChapterViewRecording({
     chapterId: chapterIdForApi,
     videoRef: hlsVideoRef,
     videoSrc: stableVideoSrc,
@@ -1351,6 +1352,7 @@ export default function ChapterWatchView({
                         initialWatermarkResolution={initialWatermarkResolution ?? null}
                         showStaticStudentOverlay
                         staticOverlaySubtitle={lectureTitle.trim() || attrs.title?.trim()}
+                        viewOverlay={<ViewMeterOverlay meter={watchMeter} videoRef={hlsVideoRef} />}
                         watchOverlay={
                           pdfToggleVisible ? (
                             <button

@@ -4595,8 +4595,7 @@ function EditModal({
                 </label>
 
                 <p className="text-xs text-gray-500 mb-2">
-                  Set the specific moment (in minutes) when the view API should
-                  be triggered
+                  {tx("Video views count at the share set in Settings (View counting). These minutes only apply to reading the PDF.")}
                 </p>
 
                 <input
@@ -5904,8 +5903,7 @@ function AddModal({
                 </label>
 
                 <p className="text-xs text-gray-500 mb-2">
-                  Set the specific moment (in minutes) when the view API should
-                  be triggered
+                  {tx("Video views count at the share set in Settings (View counting). These minutes only apply to reading the PDF.")}
                 </p>
 
                 <input

@@ -64,6 +64,13 @@ export default function PlatformSettingsPage() {
       adminOnly: true
     },
     {
+      icon: 'Settings' as const,
+      titleKey: 'viewRule',
+      href: '/settings/views',
+      adminOnly: true,
+      ownerOnly: true
+    },
+    {
       icon: 'HardDrive' as const,
       titleKey: 'backups',
       href: '/settings/backups',

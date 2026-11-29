@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Clock3, Eye, History, Loader2, Search, SlidersHorizontal } from 'lucide-react';
-import { formatClock, formatWatchTime, toMinutes } from '@/src/lib/watch-time';
+import { formatClock, formatWatchTime } from '@/src/lib/watch-time';
 import type { StudentChapterViews, StudentViews } from '@/src/lib/api';
 import AdjustViewsModal from './AdjustViewsModal';
 import { Card, EmptyState, formatDate, inputClass, tdClass, thClass, useTr } from './shared';
@@ -66,7 +66,7 @@ export default function ViewsTab({ studentId, views, isLoading, isError, canMana
                   <th className={thClass}>{tr('المتبقي', 'Remaining')}</th>
                   <th className={thClass}>{tr('آخر دقيقة وصلها', 'Last position')}</th>
                   <th className={thClass}>{tr('إجمالي المشاهدة', 'Total watched')}</th>
-                  <th className={thClass}>{tr('الرصيد للمشاهدة الجاية', 'Toward next view')}</th>
+                  <th className={thClass}>{tr('المشاهدة بتتحسب عند', 'A view counts at')}</th>
                   <th className={thClass}>{tr('آخر مشاهدة', 'Last viewed')}</th>
                   {canManage && <th className={thClass}><span className="sr-only">{tr('إجراءات', 'Actions')}</span></th>}
                 </tr>
@@ -103,12 +103,7 @@ export default function ViewsTab({ studentId, views, isLoading, isError, canMana
                       <td className={`${tdClass} font-semibold tabular-nums`} dir="ltr" style={{ textAlign: 'start' }}>{formatClock(c.last_position_seconds)}</td>
                       <td className={`${tdClass} text-[13px]`}>{formatWatchTime(c.watched_seconds, ar)}</td>
                       <td className={tdClass}>
-                        {c.threshold_seconds && c.threshold_seconds > 60 ? (
-                          <div className="min-w-[110px]">
-                            <span className="text-[13px] font-semibold">{tr(`${toMinutes(c.balance_seconds)} من ${toMinutes(c.threshold_seconds)} دقيقة`, `${toMinutes(c.balance_seconds)} of ${toMinutes(c.threshold_seconds)} min`)}</span>
-                            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#EEF0FB]"><div className="h-full rounded-full bg-[#2137D6]" style={{ width: `${Math.min(100, Math.round(((c.balance_seconds ?? 0) / c.threshold_seconds) * 100))}%` }} /></div>
-                          </div>
-                        ) : '—'}
+                        {c.threshold_seconds ? <span className="text-[13px] font-semibold tabular-nums" dir="ltr">{formatClock(c.threshold_seconds)}</span> : '—'}
                       </td>
                       <td className={`${tdClass} text-[13px] text-[#6B7280]`}>{formatDate(c.last_viewed_at, ar)}</td>
                       {canManage && (

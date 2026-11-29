@@ -416,6 +416,8 @@ export type HlsVideoPlayerProps = {
   staticOverlaySubtitle?: string;
   /** Rendered inside the fullscreen wrapper above the video (e.g. Show/Hide PDF). */
   watchOverlay?: ReactNode;
+  /** Always-visible layer over the video (views left, countdown, notices); stays in fullscreen. */
+  viewOverlay?: ReactNode;
   /** Rendered inside the fullscreen wrapper below the video stage (e.g. PDF panel). */
   watchPanel?: ReactNode;
   /** Triggered when the user clicks the previous-chapter button. */
@@ -460,6 +462,7 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
       showStaticStudentOverlay = true,
       staticOverlaySubtitle,
       watchOverlay,
+      viewOverlay,
       watchPanel,
       onPrevChapter,
       onNextChapter,
@@ -1495,7 +1498,7 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
             />
           ) : null}
         </div>
-
+        {viewOverlay}
       </div>
     );
 

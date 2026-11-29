@@ -402,5 +402,6 @@
  "Exam Average": "متوسط الامتحانات",
  "Engagement Level": "مستوى التفاعل",
  "Lesson price": "سعر الدرس",
- "Optional: price when this lesson alone is activated": "اختياري: السعر لو الدرس ده اتفعّل لوحده"
+ "Optional: price when this lesson alone is activated": "اختياري: السعر لو الدرس ده اتفعّل لوحده",
+ "Video views count at the share set in Settings (View counting). These minutes only apply to reading the PDF.": "مشاهدة الفيديو بتتحسب بالنسبة اللي في الإعدادات (حساب المشاهدات). الدقايق دي بتتطبق على قراءة الـ PDF بس."
 }

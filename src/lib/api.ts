@@ -634,8 +634,10 @@ export const chaptersApi = {
    * Watch-time heartbeat (POST /v1/chapter/:id/watch): video seconds played since the last one
    * (seeks excluded) + where the player is. The server counts the view from these.
    */
-  watchHeartbeat: (id: number, body: { session_id: string; watched: number; position: number }, keepalive = false) =>
+  watchHeartbeat: (id: number, body: { session_id: string; watched: number; position: number; duration?: number }, keepalive = false) =>
     post<WatchHeartbeatResult>(`/v1/chapter/${id}/watch`, body, true, true, { keepalive }),
+  /** Before playing: views left, the point (seconds) where the view counts, and where the student stopped. */
+  watchState: (id: number) => get<WatchState>(`/v1/chapter/${id}/watch-state`),
 
   create: (data: CreateChapterRequest, onProgress?: (progress: number) => void) => {
     const formData = buildFormData(data as unknown as Record<string, unknown>);
@@ -1758,12 +1760,22 @@ export interface StudentChapterViews {
   watched_seconds?: number; last_position_seconds?: number | null; balance_seconds?: number; threshold_seconds?: number; duration?: string | null;
 }
 /** Reply to a watch-time heartbeat: whether this one counted a view, and the balance toward the next. */
+export interface WatchState {
+  tracked: boolean;
+  percent: number;
+  duration_seconds: number | null;
+  threshold_seconds: number;
+  views?: { count: number; limit: number; remaining: number | null };
+  resume_seconds?: number;
+  watch_access_state?: string;
+}
 export interface WatchHeartbeatResult {
   tracked: boolean;
   counted?: boolean;
   views?: { count: number; limit: number; remaining: number | null };
   balance_seconds?: number;
   threshold_seconds?: number;
+  percent?: number;
   session_counted?: boolean;
   watched_seconds?: number;
 }
@@ -1832,6 +1844,11 @@ export interface PendingActivationPage { data: { id: number; phone: string; item
 /** Kinds of activity the owner's activity page filters by. */
 export type ActivityType = 'device-requests' | 'device-decisions' | 'courses' | 'lessons' | 'accounts' | 'activations'
   | 'exams' | 'live' | 'notes-library' | 'community' | 'notifications' | 'structure' | 'staff' | 'settings' | 'logins';
+/** The owner's view rule: the share of a video a student must reach for a view to count. */
+export const viewSettingsApi = {
+  get: () => get<{ view_percent: number }>('/v1/owner/view-settings'),
+  update: (view_percent: number) => put<{ view_percent: number }>('/v1/owner/view-settings', { view_percent }),
+};
 export const ownerOperationsApi = {
   pendingActivations: (page = 1, filters: PendingActivationFilters = {}) => get<PendingActivationPage>('/v1/owner/pre-activations', { page, ...filters }),
   activity: (page = 1, filters?: { from?: string; to?: string; role?: 'Instructor' | 'Admin' | 'Supervisor'; user_id?: string; search?: string; type?: ActivityType }) => get<{ data: StaffActivity[]; last_page: number }>('/v1/owner/activity', { page, ...filters }),

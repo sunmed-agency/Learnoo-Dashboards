@@ -1844,6 +1844,10 @@ export interface PendingActivationPage { data: { id: number; phone: string; item
 /** Kinds of activity the owner's activity page filters by. */
 export type ActivityType = 'device-requests' | 'device-decisions' | 'courses' | 'lessons' | 'accounts' | 'activations'
   | 'exams' | 'live' | 'notes-library' | 'community' | 'notifications' | 'structure' | 'staff' | 'settings' | 'logins';
+/** Video settings any staff account can read (sleep timer, the automatic view percentage). */
+export const videoSettingsApi = {
+  get: () => get<{ sleep_per_minute?: number; view_percent?: number }>('/v1/video-settings'),
+};
 /** The owner's view rule: the share of a video a student must reach for a view to count. */
 export const viewSettingsApi = {
   get: () => get<{ view_percent: number }>('/v1/owner/view-settings'),

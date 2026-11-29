@@ -2,6 +2,7 @@
 "use client";
 
 import { toApiDateTime, toLocalDateTime } from '@/src/lib/platform-date-time';
+import { ViewMinuteInput } from "@/components/dashboard/AutoViewMinute";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 
 import { useTranslations, useLocale } from "next-intl";
@@ -4696,25 +4697,15 @@ function EditModal({
                   {tx("The minute of the video where the view counts. Leave it empty to count it automatically at the percentage set in Settings (View counting).")}
                 </p>
 
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
+                <ViewMinuteInput
                   value={
                     formData.view_by_minute === undefined
-                      ? ((node.data as Chapter).attributes.view_by_minute ?? "")
-                      : (formData.view_by_minute ?? "")
+                      ? (node.data as Chapter).attributes.view_by_minute
+                      : formData.view_by_minute
                   }
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      view_by_minute: e.target.value
-                        ? parseInt(e.target.value)
-                        : null,
-                    })
-                  }
+                  onChange={(minutes) => setFormData({ ...formData, view_by_minute: minutes })}
+                  duration={formData.duration ?? (node.data as Chapter).attributes.duration}
                   className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder={tx("Empty = automatic")}
                 />
               </div>
             </>
@@ -5988,21 +5979,11 @@ function AddModal({
                   {tx("The minute of the video where the view counts. Leave it empty to count it automatically at the percentage set in Settings (View counting).")}
                 </p>
 
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={formData.view_by_minute ?? ""}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      view_by_minute: e.target.value
-                        ? parseInt(e.target.value)
-                        : null,
-                    })
-                  }
+                <ViewMinuteInput
+                  value={formData.view_by_minute}
+                  onChange={(minutes) => setFormData({ ...formData, view_by_minute: minutes })}
+                  duration={formData.duration}
                   className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  placeholder={tx("Empty = automatic")}
                 />
               </div>
             </>

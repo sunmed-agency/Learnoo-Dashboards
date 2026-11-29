@@ -39,6 +39,18 @@ export type WatchMeter = {
   position: number;
   /** The video's length (seconds) once the player knows it; 0 before. */
   duration: number;
+  /** The video stopped at the point: the student chooses to count the view or start over. */
+  atPoint: boolean;
+};
+
+/** The student's answers when the video stops at the point (or when resuming past it). */
+export type WatchMeterActions = {
+  /** Count this opening's view and play on. */
+  continueAndCount: () => void;
+  /** Go back to the start without counting. */
+  startOver: () => void;
+  /** The student already agreed (e.g. resuming past the point): count without asking again. */
+  allowCount: () => void;
 };
 
 /** How often the played seconds are sent. */
@@ -60,7 +72,7 @@ function newSessionId(): string {
 
 const EMPTY_METER: WatchMeter = {
   ready: false, tracked: false, remaining: null, limit: 0, threshold: 0, percent: 0,
-  sessionCounted: false, countedAt: null, resumeSeconds: 0, position: 0, duration: 0,
+  sessionCounted: false, countedAt: null, resumeSeconds: 0, position: 0, duration: 0, atPoint: false,
 };
 
 /**
@@ -76,7 +88,7 @@ export function useChapterViewRecording({
   videoSrc,
   enabled,
   onViewRecordError,
-}: UseChapterViewRecordingArgs): WatchMeter {
+}: UseChapterViewRecordingArgs): WatchMeter & WatchMeterActions {
   const router = useRouter();
   const onErrorRef = useRef(onViewRecordError);
   onErrorRef.current = onViewRecordError;
@@ -101,6 +113,7 @@ export function useChapterViewRecording({
 
   const thresholdRef = useRef(0);
   thresholdRef.current = meter.threshold;
+  const actionsRef = useRef<WatchMeterActions>({ continueAndCount: () => undefined, startOver: () => undefined, allowCount: () => undefined });
 
   useEffect(() => {
     if (!enabled || !videoSrc || !Number.isFinite(chapterId)) return;
@@ -113,6 +126,9 @@ export function useChapterViewRecording({
     let cancelled = false;
     let sessionCounted = false;
     let crossing = false;
+    // Stopped at the point, waiting for the student's choice; and whether they agreed to count.
+    let holding = false;
+    let agreed = false;
     let shownSecond = -1;
     let detach: (() => void) | undefined;
 
@@ -126,7 +142,9 @@ export function useChapterViewRecording({
         const watched = el ? Math.floor(pending) : HEARTBEAT_MS / 1000;
         if (el && watched < 1 && !force) return false;
         if (el) pending -= watched;
-        const position = Math.max(0, Math.floor(el?.currentTime ?? 0));
+        const threshold = thresholdRef.current;
+        const raw = Math.max(0, Math.floor(el?.currentTime ?? 0));
+        const position = holding && threshold > 0 ? Math.min(raw, threshold - 1) : raw;
         const duration = el && Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : undefined;
         inFlight = true;
         try {
@@ -168,14 +186,43 @@ export function useChapterViewRecording({
         const second = Math.floor(now);
         const length = Number.isFinite(el.duration) && el.duration > 0 ? Math.floor(el.duration) : 0;
         if (second !== shownSecond) { shownSecond = second; setMeter((m) => (m.position === second && m.duration === length ? m : { ...m, position: second, duration: length })); }
-        // Passed the point (watching or seeking): tell the server now, not at the next heartbeat.
         const threshold = thresholdRef.current;
-        if (!sessionCounted && !crossing && threshold > 0 && now >= threshold) {
+        if (sessionCounted || threshold <= 0 || now < threshold) return;
+        if (!agreed) {
+          // Reached the point (watching or seeking): stop and ask before counting.
+          if (!holding) {
+            holding = true;
+            el.pause();
+            setMeter((m) => ({ ...m, atPoint: true }));
+          }
+          return;
+        }
+        // Agreed: tell the server now, not at the next heartbeat.
+        if (!crossing) {
           crossing = true;
           void send(false, true).then((ok) => { if (!ok) crossing = false; });
         }
       };
       const resetClock = () => { lastTime = el ? el.currentTime : null; };
+      // While waiting for the choice the video stays stopped (keyboard / controls included).
+      const onPlay = () => { if (holding) el?.pause(); };
+
+      actionsRef.current = {
+        continueAndCount: () => {
+          agreed = true;
+          holding = false;
+          setMeter((m) => ({ ...m, atPoint: false }));
+          crossing = true;
+          void send(false, true).then((ok) => { if (!ok) crossing = false; });
+          void el?.play().catch(() => undefined);
+        },
+        startOver: () => {
+          holding = false;
+          setMeter((m) => ({ ...m, atPoint: false }));
+          if (el) { el.currentTime = 0; lastTime = 0; void el.play().catch(() => undefined); }
+        },
+        allowCount: () => { agreed = true; },
+      };
       const onPauseOrEnd = () => { void send(); };
       const onHide = () => { if (document.visibilityState === 'hidden') void send(true); };
       const onPageHide = () => { void send(true); };
@@ -184,6 +231,7 @@ export function useChapterViewRecording({
         el.addEventListener('timeupdate', onTimeUpdate);
         el.addEventListener('seeked', onTimeUpdate);
         el.addEventListener('loadedmetadata', onTimeUpdate);
+        el.addEventListener('play', onPlay);
         el.addEventListener('seeking', resetClock);
         el.addEventListener('playing', resetClock);
         el.addEventListener('pause', onPauseOrEnd);
@@ -202,6 +250,7 @@ export function useChapterViewRecording({
           el.removeEventListener('timeupdate', onTimeUpdate);
           el.removeEventListener('seeked', onTimeUpdate);
           el.removeEventListener('loadedmetadata', onTimeUpdate);
+          el.removeEventListener('play', onPlay);
           el.removeEventListener('seeking', resetClock);
           el.removeEventListener('playing', resetClock);
           el.removeEventListener('pause', onPauseOrEnd);
@@ -221,5 +270,10 @@ export function useChapterViewRecording({
     };
   }, [chapterId, enabled, router, videoRef, videoSrc]);
 
-  return meter;
+  return {
+    ...meter,
+    continueAndCount: () => actionsRef.current.continueAndCount(),
+    startOver: () => actionsRef.current.startOver(),
+    allowCount: () => actionsRef.current.allowCount(),
+  };
 }

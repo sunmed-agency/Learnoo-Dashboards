@@ -341,7 +341,7 @@
  "View": "عرض",
  "View All": "عرض الكل",
  "View Details": "عرض التفاصيل",
- "View Detection Timestamp": "عرض توقيت الرصد",
+ "View Detection Timestamp": "دقيقة احتساب المشاهدة",
  "Views": "المشاهدات",
  "Voice": "صوت",
  "Voice Note": "رسالة صوتية",
@@ -403,5 +403,6 @@
  "Engagement Level": "مستوى التفاعل",
  "Lesson price": "سعر الدرس",
  "Optional: price when this lesson alone is activated": "اختياري: السعر لو الدرس ده اتفعّل لوحده",
- "Video views count at the share set in Settings (View counting). These minutes only apply to reading the PDF.": "مشاهدة الفيديو بتتحسب بالنسبة اللي في الإعدادات (حساب المشاهدات). الدقايق دي بتتطبق على قراءة الـ PDF بس."
+ "The minute of the video where the view counts. Leave it empty to count it automatically at the percentage set in Settings (View counting).": "الدقيقة اللي المشاهدة بتتحسب عندها في الفيديو. سيبها فاضية عشان تتحسب تلقائي بالنسبة اللي في الإعدادات (حساب المشاهدات).",
+ "Empty = automatic": "فاضية = تلقائي"
 }

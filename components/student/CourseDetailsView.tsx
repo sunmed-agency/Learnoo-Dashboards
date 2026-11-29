@@ -1268,7 +1268,7 @@ function ChapterRow({
         title={attrs.title}
         contentType="chapters"
         chapterId={Number(chapter.id)}
-        viewByMinute={attrs.view_by_minute ?? 0}
+        viewByMinute={attrs.view_by_minute || 30}
       />
     </div>
   );

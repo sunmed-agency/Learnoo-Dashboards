@@ -2457,7 +2457,7 @@ export default function DepartmentsPage() {
 
             lecture_id: chapter.attributes.lecture_id,
 
-            view_by_minute: formData.view_by_minute,
+            view_by_minute: formData.view_by_minute ?? "",
 
             max_views: formData.max_views,
 
@@ -4693,7 +4693,7 @@ function EditModal({
                 </label>
 
                 <p className="text-xs text-gray-500 mb-2">
-                  {tx("Video views count at the share set in Settings (View counting). These minutes only apply to reading the PDF.")}
+                  {tx("The minute of the video where the view counts. Leave it empty to count it automatically at the percentage set in Settings (View counting).")}
                 </p>
 
                 <input
@@ -4701,9 +4701,9 @@ function EditModal({
                   min="0"
                   step="1"
                   value={
-                    formData.view_by_minute ??
-                    (node.data as Chapter).attributes.view_by_minute ??
-                    0
+                    formData.view_by_minute === undefined
+                      ? ((node.data as Chapter).attributes.view_by_minute ?? "")
+                      : (formData.view_by_minute ?? "")
                   }
                   onChange={(e) =>
                     setFormData({
@@ -4714,7 +4714,7 @@ function EditModal({
                     })
                   }
                   className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="e.g. 30 (minutes)"
+                  placeholder={tx("Empty = automatic")}
                 />
               </div>
             </>
@@ -4823,7 +4823,7 @@ function AddModal({
   const tx = useTx();
   const t = useTranslations();
   const [formData, setFormData] = useState<Record<string, any>>(
-    type === "chapter" ? { view_by_minute: 30 } : {},
+    {},
   );
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -5985,7 +5985,7 @@ function AddModal({
                 </label>
 
                 <p className="text-xs text-gray-500 mb-2">
-                  {tx("Video views count at the share set in Settings (View counting). These minutes only apply to reading the PDF.")}
+                  {tx("The minute of the video where the view counts. Leave it empty to count it automatically at the percentage set in Settings (View counting).")}
                 </p>
 
                 <input
@@ -6002,7 +6002,7 @@ function AddModal({
                     })
                   }
                   className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  placeholder="e.g. 30 (minutes)"
+                  placeholder={tx("Empty = automatic")}
                 />
               </div>
             </>

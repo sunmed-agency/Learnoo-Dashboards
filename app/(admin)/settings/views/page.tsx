@@ -60,8 +60,8 @@ export default function ViewRuleSettingsPage() {
       <SettingsPageHeader
         title={ar ? 'حساب المشاهدات' : 'View counting'}
         description={ar
-          ? 'المشاهدة بتتحسب على الطالب أول ما يوصل للنسبة دي من مدة الفيديو، سواء اتفرج أو قدّم بإيده. قبلها مفيش حاجة بتتحسب مهما رجع وقدّم. كل مرة يفتح فيها الدرس بتتحسب مرة واحدة بس.'
-          : 'A view counts as soon as the student reaches this share of the video, whether by watching or seeking. Before it nothing counts, however often they go back and forth. Each opening of a lesson counts once at most.'}
+          ? 'المشاهدة بتتحسب على الطالب أول ما يوصل للنسبة دي من مدة الفيديو، سواء اتفرج أو قدّم بإيده. قبلها مفيش حاجة بتتحسب مهما رجع وقدّم. كل مرة يفتح فيها الدرس بتتحسب مرة واحدة بس. ولو المدرس أو الأدمن كتب دقيقة احتساب للدرس في المخطط الأكاديمي، بتتحسب عندها هي بدل النسبة.'
+          : 'A view counts as soon as the student reaches this share of the video, whether by watching or seeking. Before it nothing counts, however often they go back and forth. Each opening of a lesson counts once at most. When a teacher or admin writes a view minute for a lesson in the academic plan, that minute is used instead.'}
       />
 
       {loading ? (

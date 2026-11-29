@@ -39,7 +39,7 @@ function ChoiceDialog({ ar, title, body, warning, continueLabel, onContinue, onS
   const secondary = 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-50';
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4" {...keepFromPlayer}>
+    <div dir={ar ? 'rtl' : 'ltr'} className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4" {...keepFromPlayer}>
       <div role="dialog" aria-modal="true" aria-labelledby="view-choice-title" className="w-full max-w-sm rounded-2xl bg-white p-5 text-start shadow-xl">
         <h3 id="view-choice-title" className="text-[15px] font-bold text-[#0F172A]">{title}</h3>
         {body && <p className="mt-1 text-[13px] text-[#475569]">{body}</p>}
@@ -80,6 +80,7 @@ export default function ViewMeterOverlay({ meter, videoRef }: {
   const limited = meter.limit > 0;
   const left = Math.max(0, meter.threshold - meter.position);
   const lastView = limited && (meter.remaining ?? 0) <= 1;
+  const lastMinute = !meter.sessionCounted && meter.threshold > 0 && left <= 60 && !meter.atPoint;
 
   const resume = (seconds: number) => {
     setResumeAsked(true);
@@ -92,8 +93,8 @@ export default function ViewMeterOverlay({ meter, videoRef }: {
 
   return (
     <>
-      {/* Views left + countdown: on the left of the video */}
-      <div dir={ar ? 'rtl' : 'ltr'} className="pointer-events-none absolute left-2 top-2 z-30 flex flex-wrap items-center justify-start gap-1.5 sm:left-3 sm:top-3">
+      {/* Views left + countdown, on the left: shown with the player controls (hover / touch), and always in the last minute */}
+      <div dir={ar ? 'rtl' : 'ltr'} className={`pointer-events-none absolute left-2 top-2 z-30 flex flex-wrap items-center justify-start gap-1.5 transition-opacity duration-300 sm:left-3 sm:top-3 ${lastMinute ? 'opacity-100' : 'opacity-0 group-data-[controls=on]/view:opacity-100'}`}>
         {limited && (
           <span className="inline-flex items-center gap-1 rounded-lg bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-sm sm:text-xs">
             <Eye className="h-3.5 w-3.5" aria-hidden />
@@ -105,7 +106,7 @@ export default function ViewMeterOverlay({ meter, videoRef }: {
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />{tr('المشاهدة دي اتحسبت', 'This view is counted')}
           </span>
         ) : meter.threshold > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-lg bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-sm sm:text-xs" aria-live="off">
+          <span className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-sm sm:text-xs ${lastMinute ? 'bg-amber-600/90' : 'bg-black/60'}`} aria-live="off">
             <Timer className="h-3.5 w-3.5" aria-hidden />
             {tr('تتحسب مشاهدة بعد', 'A view counts in')} <b dir="ltr" className="tabular-nums">{clock(left)}</b>
           </span>
@@ -158,7 +159,7 @@ function CountedNotice({ ar }: { ar: boolean }) {
   if (!open) return null;
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} role="status" {...keepFromPlayer} className="absolute inset-x-2 top-12 z-40 mx-auto flex max-w-lg items-start gap-2 rounded-xl bg-emerald-600/95 p-3 text-[12px] leading-5 text-white shadow-lg sm:top-14 sm:text-sm">
+    <div dir={ar ? 'rtl' : 'ltr'} role="status" {...keepFromPlayer} onClick={(e) => { e.stopPropagation(); setOpen(false); }} title={tr('اضغط للإغلاق', 'Click to close')} className="pointer-events-auto absolute inset-x-2 top-12 z-40 mx-auto flex max-w-lg cursor-pointer items-start gap-2 rounded-xl bg-emerald-600/95 p-3 text-[12px] leading-5 text-white shadow-lg sm:top-14 sm:text-sm">
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <p className="flex-1">
         <b>{tr('اتحسبت مشاهدة.', 'A view was counted.')}</b>{' '}

@@ -1497,8 +1497,12 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
               onInPageFullscreenChange={setInPageFullscreen}
             />
           ) : null}
+          {viewOverlay ? (
+            <div data-controls={showControls ? 'on' : 'off'} className="group/view pointer-events-none absolute inset-0 z-[10000]">
+              {viewOverlay}
+            </div>
+          ) : null}
         </div>
-        {viewOverlay}
       </div>
     );
 

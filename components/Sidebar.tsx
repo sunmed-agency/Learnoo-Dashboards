@@ -10,6 +10,8 @@ import { useTranslations } from 'next-intl';
 
 import {
 
+  BookMarked,
+
   LayoutDashboard,
 
   Users,
@@ -158,6 +160,8 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
   // Same order and names as the EduMedix dashboard.
   section('academic');
   items.push({ name: t('sidebar.academicStructure'), icon: School, path: '/departments', permission: 'structure.view' });
+  // Subject cards, where the Owner approves a subject (this page had no link before).
+  items.push({ name: t('sidebar.courses'), icon: BookMarked, path: '/courses', permission: 'structure.view' });
   items.push({ name: t('sidebar.schedules'), icon: CalendarDays, path: '/schedules', permission: 'schedules.view' });
   items.push({ name: t('sidebar.liveSessions'), icon: Video, path: '/live-sessions', permission: 'live.view' });
   items.push({ name: t('sidebar.examsAndQA'), icon: ClipboardList, path: '/exams', permission: 'exams.view' });

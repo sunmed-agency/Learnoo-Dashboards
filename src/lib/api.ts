@@ -1857,6 +1857,8 @@ export interface PermissionCatalog {
   modules?: { key: string; group: string; label: LocalizedLabel; hint?: LocalizedLabel }[];
   permissions: { key: string; group: string; module?: string; action?: LocalizedLabel; label: LocalizedLabel; requires: string[] }[];
   presets: { key: string; label: LocalizedLabel; permissions: string[] }[];
+  /** False for a supervisor managing supervisors: they can only give their own permissions. */
+  can_grant_full_access?: boolean;
   profiles?: PermissionProfile[];
 }
 /** A named permission set ("ملف صلاحيات"): full access, or chosen permissions. */

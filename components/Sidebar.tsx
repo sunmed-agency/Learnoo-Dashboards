@@ -171,7 +171,8 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
 
   section('users');
   items.push({ name: t('sidebar.instructors'), icon: GraduationCap, path: '/instructors', permission: '-' });
-  if (owner) items.push({ name: t('sidebar.supervisors'), icon: UserCog, path: '/supervisors' });
+  // The owner, and supervisors given "supervisors.manage" (full admins are not: the API refuses them).
+  items.push({ name: t('sidebar.supervisors'), icon: UserCog, path: '/supervisors', permission: 'supervisors.manage', supervisorsOnly: !owner });
 
   section('students');
   items.push({ name: t('sidebar.students'), icon: Users2, path: '/students', permission: 'students.view' });

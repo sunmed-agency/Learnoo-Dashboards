@@ -10,14 +10,17 @@ import { useCurrentUser } from '@/src/hooks/useAuth';
 import api, { getApiErrorMessage, type PermissionCatalog, type Supervisor } from '@/src/lib/api';
 import SupervisorEditor, { matchingPreset } from '@/components/supervisors/SupervisorEditor';
 import SupervisorActivity from '@/components/supervisors/SupervisorActivity';
+import { can, isSupervisor } from '@/src/lib/permissions';
 
 const number = new Intl.NumberFormat('en-US');
 
 export default function SupervisorsPage() {
   const locale = useLocale();
   const ar = locale === 'ar';
-  const { role, isLoading: authLoading } = useCurrentUser();
+  const { user, role, isLoading: authLoading } = useCurrentUser();
   const isOwner = role === 'Super Admin';
+  // A supervisor given "supervisors.manage" uses this page too, limited (by the API) to their own permissions.
+  const canManage = isOwner || (isSupervisor(user) && can(user, 'supervisors.manage'));
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -28,19 +31,19 @@ export default function SupervisorsPage() {
   const catalogQuery = useQuery({
     queryKey: ['supervisor-catalog'],
     queryFn: () => api.supervisors.catalog(),
-    enabled: isOwner,
+    enabled: canManage,
     staleTime: 10 * 60 * 1000,
   });
   // Unfiltered list feeds the stats; the filtered one feeds the table.
   const allQuery = useQuery({
     queryKey: ['supervisors', ''],
     queryFn: () => api.supervisors.list(),
-    enabled: isOwner,
+    enabled: canManage,
   });
   const listQuery = useQuery({
     queryKey: ['supervisors', debouncedSearch],
     queryFn: () => api.supervisors.list(debouncedSearch),
-    enabled: isOwner,
+    enabled: canManage,
     placeholderData: (previous) => previous,
   });
 
@@ -100,10 +103,10 @@ export default function SupervisorsPage() {
     return <div className="h-40 animate-pulse rounded-2xl bg-gray-100" />;
   }
 
-  if (!isOwner) {
+  if (!canManage) {
     return (
       <div className="rounded-2xl border border-[#EEEEEE] bg-white p-8 text-center text-[15px] text-[#4B5563]">
-        {ar ? 'الصفحة دي لصاحب المنصة بس.' : 'This page is for the platform owner only.'}
+        {ar ? 'الصفحة دي لصاحب المنصة، أو لمشرف معاه صلاحية «المشرفين».' : 'This page is for the platform owner, or a supervisor with the Supervisors permission.'}
       </div>
     );
   }
@@ -142,7 +145,9 @@ export default function SupervisorsPage() {
         <div className="min-w-0 sm:flex-1">
           <h1 className="text-[22px] font-bold text-[#111827]">{ar ? 'المشرفين' : 'Supervisors'}</h1>
           <p className="mt-1 max-w-2xl text-[14px] text-[#6B7280]">
-            {ar ? 'كل حسابات الإدارة: بكل الصلاحيات أو بصلاحيات إنت بتحددها (أو بملف صلاحيات من الإعدادات)، وكل حاجة بيعملوها بتتسجل عشان تعرف مين عمل إيه.' : 'Every staff account: full access or the permissions you choose (or a permission profile from Settings); everything they do is logged so you know who did what.'}
+            {isOwner
+              ? (ar ? 'كل حسابات الإدارة: بكل الصلاحيات أو بصلاحيات إنت بتحددها (أو بملف صلاحيات من الإعدادات)، وكل حاجة بيعملوها بتتسجل عشان تعرف مين عمل إيه.' : 'Every staff account: full access or the permissions you choose (or a permission profile from Settings); everything they do is logged so you know who did what.')
+              : (ar ? 'تقدر تضيف مشرفين وتديهم من الصلاحيات اللي معاك إنت بس. وبتشوف هنا المشرفين اللي صلاحياتهم جوه صلاحياتك.' : 'You can add supervisors and give them only permissions you have. You see the supervisors whose permissions are within yours.')}
           </p>
         </div>
         <button type="button" onClick={() => openEditor('new')} className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-[#2137D6] px-4 py-2.5 text-[14px] font-semibold text-white shadow-md shadow-[#2137D6]/20 transition hover:bg-[#1C2EB8]">

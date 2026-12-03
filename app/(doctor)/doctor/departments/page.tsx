@@ -97,6 +97,7 @@ import {
 import { DeleteModal } from "@/src/components/ui/DeleteModal";
 import LessonViewers from "@/components/dashboard/LessonViewers";
 import { CourseTreeSelect } from "@/src/components/admin/CourseTreeSelect";
+import { CopyToLectures } from "@/components/lessons/CopyToLectures";
 import { InstructorSelect } from "@/src/components/admin/InstructorSelect";
 
 import toast, { Toaster } from "react-hot-toast";
@@ -5755,23 +5756,14 @@ function AddModal({
 
               {/* Also show this lesson in other lectures: shortcuts that play the same video file. */}
               {otherLectures.length > 0 && (
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <Copy className="w-4 h-4 text-blue-500" />
-                    {ar ? "نسخة في" : "Copy to"}
-                  </h4>
-                  <CourseTreeSelect
-                    value={formData.also_in_lectures || []}
-                    onMultiChange={(ids: string[]) => setFormData((prev) => ({ ...prev, also_in_lectures: ids }))}
-                    multiple={true}
-                    label={ar ? "المحاضرات" : "Lectures"}
-                    coursesData={courses}
-                    lecturesData={otherLectures}
-                    selectLectures={true}
-                    inline={true}
-                    excludeIds={parentLectureId ? [parentLectureId] : []}
-                  />
-                </div>
+                <CopyToLectures
+                  ar={ar}
+                  value={formData.also_in_lectures || []}
+                  onChange={(ids: string[]) => setFormData((prev) => ({ ...prev, also_in_lectures: ids }))}
+                  courses={courses}
+                  lectures={otherLectures}
+                  excludeIds={parentLectureId ? [parentLectureId] : []}
+                />
               )}
 
               {/* Attachments Upload */}

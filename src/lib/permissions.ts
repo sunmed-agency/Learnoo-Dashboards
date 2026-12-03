@@ -23,7 +23,8 @@ export type PermissionKey =
   | 'discussions.view' | 'discussions.reply' | 'discussions.edit' | 'discussions.delete'
   | 'notifications.send'
   | 'support.view' | 'support.reply' | 'support.update' | 'support.delete'
-  | 'downloads.view';
+  | 'downloads.view'
+  | 'supervisors.manage';
 
 type UserLike = { attributes?: { permissions?: string[] | null; role?: string } } | null | undefined;
 
@@ -70,6 +71,8 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   ['/notifications', 'notifications.send'],
   ['/issues', 'support.view'],
   ['/downloads', 'downloads.view'],
+  // Only supervisors given it (the page itself limits them to their own permissions).
+  ['/supervisors', 'supervisors.manage'],
   // Profile settings only; every other settings page is for full admins.
   ['/settings/profile', ''],
 ];

@@ -233,9 +233,12 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={chooseFullAccess} className={chip(fullAccess)} aria-pressed={fullAccess}>
-                {ar ? 'كل الصلاحيات (أدمن)' : 'Full access (admin)'}
-              </button>
+              {/* A supervisor managing supervisors can only give their own permissions, never full access. */}
+              {catalog.can_grant_full_access !== false && (
+                <button type="button" onClick={chooseFullAccess} className={chip(fullAccess)} aria-pressed={fullAccess}>
+                  {ar ? 'كل الصلاحيات (أدمن)' : 'Full access (admin)'}
+                </button>
+              )}
               {catalog.presets.map((preset) => (
                 <button key={preset.key} type="button" onClick={() => choosePreset(preset.key)} className={chip(activePreset?.key === preset.key)} aria-pressed={activePreset?.key === preset.key}>
                   {label(preset.label)}

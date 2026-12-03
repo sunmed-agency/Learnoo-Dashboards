@@ -4118,18 +4118,14 @@ function EditModal({
             <>
               {/* Media Upload Section */}
 
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-4">
-                <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  <FileVideo className="w-4 h-4 text-orange-500" />
-                  {tx("Media Files")}
-                </h4>
-
+              <div className="grid grid-cols-2 gap-4">
                 {/* Video Upload */}
 
-                <div>
-                  <label className="block text-xs font-medium text-gray-500 uppercase mb-2">
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                    <FileVideo className="w-4 h-4 text-orange-500" />
                     {tx("Video")}
-                  </label>
+                  </h4>
 
                   <input
                     ref={videoInputRef}
@@ -4252,6 +4248,81 @@ function EditModal({
                     </div>
                   )}
                 </div> */}
+
+              {/* Attachments Upload */}
+
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-500" />
+                  {tx("Attachments")}
+                </h4>
+
+                <input
+                  ref={attachmentInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.doc,.docx,.txt,.zip,.rar"
+                  onChange={handleAttachmentChange}
+                  className="hidden"
+                />
+
+                <div
+                  onClick={handleAttachmentClick}
+                  className="w-full bg-white rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-all group h-40 p-4 text-center"
+                >
+                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                    <Upload className="w-6 h-6 text-blue-500" />
+                  </div>
+
+                  <span className="text-sm font-medium text-gray-600">
+                    {tx("Click to upload attachments")}
+                  </span>
+
+                  <span className="text-xs text-gray-400 mt-1">
+                    PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)
+                  </span>
+                </div>
+
+                {attachments.length > 0 && (
+                  <div className="space-y-2">
+                    {attachments.map((attachment, index) => {
+                      const isExistingAttachment = attachment.attributes;
+                      return (
+                        <div
+                          key={
+                            isExistingAttachment
+                              ? `existing-${attachment.id}`
+                              : `new-${index}`
+                          }
+                          className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-blue-500" />
+                            <span className="text-sm text-gray-700 truncate max-w-[200px]">
+                              {isExistingAttachment
+                                ? attachment.attributes.name
+                                : attachment.name}
+                            </span>
+                            <span className="text-xs text-gray-400">
+                              {isExistingAttachment
+                                ? `ID: ${attachment.id}`
+                                : `(${(attachment.size / 1024).toFixed(1)} KB)`}
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAttachment(index)}
+                            className="text-red-500 hover:text-red-600 transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
               </div>
 
               {/* Lesson Details */}
@@ -4324,8 +4395,7 @@ function EditModal({
                   />
                 </div>
 
-                <div className="flex flex-col gap-3 w-full">
-                  <div className="flex-1">
+                <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {tx("Schedule Start")}
                     </label>
@@ -4336,7 +4406,7 @@ function EditModal({
                       className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500`}
                     />
                   </div>
-                  <div className="flex-1">
+                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {tx("Schedule End")}
                     </label>
@@ -4347,84 +4417,10 @@ function EditModal({
                       className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500`}
                     />
                   </div>
-                </div>
               </div>
 
-              {/* Attachments Upload */}
-
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-4">
-                <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-blue-500" />
-                  {tx("Attachments")}
-                </h4>
-
-                <input
-                  ref={attachmentInputRef}
-                  type="file"
-                  multiple
-                  accept=".pdf,.doc,.docx,.txt,.zip,.rar"
-                  onChange={handleAttachmentChange}
-                  className="hidden"
-                />
-
-                <div
-                  onClick={handleAttachmentClick}
-                  className="w-full bg-white rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-all group p-6"
-                >
-                  <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                    <Upload className="w-6 h-6 text-blue-500" />
-                  </div>
-
-                  <span className="text-sm font-medium text-gray-600">
-                    {tx("Click to upload attachments")}
-                  </span>
-
-                  <span className="text-xs text-gray-400 mt-1">
-                    PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)
-                  </span>
-                </div>
-
-                {attachments.length > 0 && (
-                  <div className="space-y-2">
-                    {attachments.map((attachment, index) => {
-                      const isExistingAttachment = attachment.attributes;
-                      return (
-                        <div
-                          key={
-                            isExistingAttachment
-                              ? `existing-${attachment.id}`
-                              : `new-${index}`
-                          }
-                          className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
-                        >
-                          <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-blue-500" />
-                            <span className="text-sm text-gray-700 truncate max-w-[200px]">
-                              {isExistingAttachment
-                                ? attachment.attributes.name
-                                : attachment.name}
-                            </span>
-                            <span className="text-xs text-gray-400">
-                              {isExistingAttachment
-                                ? `ID: ${attachment.id}`
-                                : `(${(attachment.size / 1024).toFixed(1)} KB)`}
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAttachment(index)}
-                            className="text-red-500 hover:text-red-600 transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
+              {/* Options: type and preview toggles side by side */}
+              <div className="grid grid-cols-2 gap-3 items-end">
               {/* Type Field */}
               <div className="flex flex-col gap-2">
                 <label className="text-[13px] font-bold text-[#475569]">
@@ -4452,7 +4448,7 @@ function EditModal({
 
               {/* Note Type Field - only shown and required when type is note */}
               {(formData.type === "note") && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 col-span-2">
                   <label className="text-[13px] font-bold text-[#475569]">
                     {tx("Note Type")} <span className="text-[#EF4444]">*</span>
                   </label>
@@ -4480,7 +4476,7 @@ function EditModal({
 
               {/* Note Content Field - only shown when type is note */}
               {(formData.type === "note") && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 col-span-2">
                   <label className="text-[13px] font-bold text-[#475569]">
                     {tx("Content / Text")}
                   </label>
@@ -4562,6 +4558,8 @@ function EditModal({
                     />
                   </div>
                 </label>
+              </div>
+
               </div>
 
               {/* View Detection Timestamp */}
@@ -5437,20 +5435,16 @@ function AddModal({
             <>
               {/* Media Upload Section */}
 
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-4">
-                <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  <FileVideo className="w-4 h-4 text-orange-500" />
-                  {tx("Media Files")}
-                </h4>
-
+              <div className={`grid gap-4 ${lessonCreateType === "video-pdf" ? "grid-cols-2" : "grid-cols-1"}`}>
                 {/* Video Upload */}
 
                 {(lessonCreateType === "video-pdf" ||
                   lessonCreateType === "video") && (
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 uppercase mb-2">
+                    <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                      <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                        <FileVideo className="w-4 h-4 text-orange-500" />
                         {tx("Video")}
-                      </label>
+                      </h4>
 
                       <input
                         ref={videoInputRef}
@@ -5574,6 +5568,72 @@ function AddModal({
                     </div>
                   )}
                 </div> */}
+
+              {/* Attachments Upload */}
+
+              {(lessonCreateType === "video-pdf" || lessonCreateType === "pdf") && (
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-blue-500" />
+                    {tx("Attachments")}
+                  </h4>
+
+                  <input
+                    ref={attachmentInputRef}
+                    type="file"
+                    multiple
+                    accept=".pdf,.doc,.docx,.txt,.zip,.rar"
+                    onChange={handleAttachmentChange}
+                    className="hidden"
+                  />
+
+                  <div
+                    onClick={handleAttachmentClick}
+                    className="w-full bg-white rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-all group h-40 p-4 text-center"
+                  >
+                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                      <Upload className="w-6 h-6 text-blue-500" />
+                    </div>
+
+                    <span className="text-sm font-medium text-gray-600">
+                      {tx("Click to upload attachments")}
+                    </span>
+
+                    <span className="text-xs text-gray-400 mt-1">
+                      PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)
+                    </span>
+                  </div>
+
+                  {attachments.length > 0 && (
+                    <div className="space-y-2">
+                      {attachments.map((file, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
+                        >
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-blue-500" />
+                            <span className="text-sm text-gray-700 truncate max-w-[200px]">
+                              {file.name}
+                            </span>
+                            <span className="text-xs text-gray-400">
+                              ({(file.size / 1024).toFixed(1)} KB)
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAttachment(index)}
+                            className="text-red-500 hover:text-red-600 transition-colors"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               </div>
 
               {/* Lesson Details */}
@@ -5646,8 +5706,7 @@ function AddModal({
                   />
                 </div>
 
-                <div className="flex flex-col gap-3 w-full">
-                  <div className="flex-1">
+                <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {tx("Schedule Start")}
                     </label>
@@ -5658,7 +5717,7 @@ function AddModal({
                       className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500`}
                     />
                   </div>
-                  <div className="flex-1">
+                  <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {tx("Schedule End")}
                     </label>
@@ -5669,87 +5728,10 @@ function AddModal({
                       className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500`}
                     />
                   </div>
-                </div>
               </div>
 
-              {/* Also show this lesson in other lectures: shortcuts that play the same video file. */}
-              {otherLectures.length > 0 && (
-                <CopyToLectures
-                  ar={ar}
-                  value={formData.also_in_lectures || []}
-                  onChange={(ids: string[]) => setFormData((prev) => ({ ...prev, also_in_lectures: ids }))}
-                  courses={courses}
-                  lectures={otherLectures}
-                  excludeIds={parentLectureId ? [parentLectureId] : []}
-                />
-              )}
-
-              {/* Attachments Upload */}
-
-              {(lessonCreateType === "video-pdf" || lessonCreateType === "pdf") && (
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-4">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-blue-500" />
-                    {tx("Attachments")}
-                  </h4>
-
-                  <input
-                    ref={attachmentInputRef}
-                    type="file"
-                    multiple
-                    accept=".pdf,.doc,.docx,.txt,.zip,.rar"
-                    onChange={handleAttachmentChange}
-                    className="hidden"
-                  />
-
-                  <div
-                    onClick={handleAttachmentClick}
-                    className="w-full bg-white rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 hover:border-gray-400 transition-all group p-6"
-                  >
-                    <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                      <Upload className="w-6 h-6 text-blue-500" />
-                    </div>
-
-                    <span className="text-sm font-medium text-gray-600">
-                      {tx("Click to upload attachments")}
-                    </span>
-
-                    <span className="text-xs text-gray-400 mt-1">
-                      PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)
-                    </span>
-                  </div>
-
-                  {attachments.length > 0 && (
-                    <div className="space-y-2">
-                      {attachments.map((file, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between bg-white border border-gray-200 rounded-lg px-3 py-2"
-                        >
-                          <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-blue-500" />
-                            <span className="text-sm text-gray-700 truncate max-w-[200px]">
-                              {file.name}
-                            </span>
-                            <span className="text-xs text-gray-400">
-                              ({(file.size / 1024).toFixed(1)} KB)
-                            </span>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAttachment(index)}
-                            className="text-red-500 hover:text-red-600 transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
+              {/* Options: type and preview toggles side by side */}
+              <div className="grid grid-cols-2 gap-3 items-end">
               {/* Type Field */}
               <div className="flex flex-col gap-2">
                 <label className="text-[13px] font-bold text-[#475569]">
@@ -5777,7 +5759,7 @@ function AddModal({
 
               {/* Note Type Field - only shown and required when type is note */}
               {(formData.type === "note") && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 col-span-2">
                   <label className="text-[13px] font-bold text-[#475569]">
                     {tx("Note Type")} <span className="text-[#EF4444]">*</span>
                   </label>
@@ -5805,7 +5787,7 @@ function AddModal({
 
               {/* Note Content Field - only shown when type is note */}
               {(formData.type === "note") && (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 col-span-2">
                   <label className="text-[13px] font-bold text-[#475569]">
                     {tx("Content / Text")}
                   </label>
@@ -5891,6 +5873,20 @@ function AddModal({
                     </div>
                   </label>
                 </div>
+              )}
+
+              </div>
+
+              {/* Also show this lesson in other lectures: shortcuts that play the same video file. */}
+              {otherLectures.length > 0 && (
+                <CopyToLectures
+                  ar={ar}
+                  value={formData.also_in_lectures || []}
+                  onChange={(ids: string[]) => setFormData((prev) => ({ ...prev, also_in_lectures: ids }))}
+                  courses={courses}
+                  lectures={otherLectures}
+                  excludeIds={parentLectureId ? [parentLectureId] : []}
+                />
               )}
 
               {/* View Detection Timestamp */}

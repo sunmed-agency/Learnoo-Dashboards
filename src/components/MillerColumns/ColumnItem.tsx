@@ -244,9 +244,9 @@ export function ColumnItem({
                           onAdd("chapter", item.id, subType);
                           setAddDropdownOpen(false);
                         }}
-                        className="w-full text-left px-4 py-2 text-xs text-gray-700 hover:bg-orange-50 hover:text-orange-600 flex items-center gap-2"
+                        className="w-full text-start px-4 py-2 text-xs text-gray-700 hover:bg-orange-50 hover:text-orange-600 flex items-center gap-2"
                       >
-                        <Plus className="w-3 h-3" /> {label}
+                        <Plus className="w-3 h-3" /> {tx(label)}
                       </button>
                     ))}
                   </div>

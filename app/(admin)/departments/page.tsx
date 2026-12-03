@@ -3519,7 +3519,7 @@ function EditModal({
       <div className="bg-white rounded-xl p-4 w-full min-w-0 max-w-lg max-h-[85dvh] overflow-y-auto overflow-x-hidden shadow-xl">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">
-            Edit {node.type === "chapter" ? "Lesson" : node.type}
+            {tx(`Edit ${node.type === "chapter" ? "Lesson" : node.type.charAt(0).toUpperCase() + node.type.slice(1)}`)}
           </h3>
 
           <button
@@ -3777,7 +3777,7 @@ function EditModal({
             <>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Title *
+                  {tx("Title")} *
                 </label>
 
                 <input
@@ -4183,7 +4183,7 @@ function EditModal({
                       </span>
 
                       <span className="text-xs text-gray-400 mt-1">
-                        MP4, WebM, MOV up to 500MB
+                        {tx("MP4, WebM, MOV up to 500MB")}
                       </span>
                     </div>
                   )}
@@ -4279,7 +4279,7 @@ function EditModal({
                   </span>
 
                   <span className="text-xs text-gray-400 mt-1">
-                    PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)
+                    {tx("PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)")}
                   </span>
                 </div>
 
@@ -4330,7 +4330,7 @@ function EditModal({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Title *
+                    {tx("Title")} *
                   </label>
 
                   <input
@@ -4422,7 +4422,7 @@ function EditModal({
               {/* Options: type and preview toggles side by side */}
               <div className="grid grid-cols-2 gap-3 items-end">
               {/* Type Field */}
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 col-span-2">
                 <label className="text-[13px] font-bold text-[#475569]">
                   {tx("Type")}
                 </label>
@@ -4599,13 +4599,13 @@ function EditModal({
 
                 <div className="flex-1">
                   <p className="text-sm font-medium text-gray-900">
-                    {progress < 100 ? "Uploading files..." : "Upload complete!"}
+                    {progress < 100 ? tx("Uploading files...") : tx("Upload complete!")}
                   </p>
 
                   <p className="text-xs text-gray-500">
                     {progress < 100
-                      ? "Please wait while we upload your files"
-                      : "Your files have been uploaded successfully"}
+                      ? tx("Please wait while we upload your files")
+                      : tx("Your files have been uploaded successfully")}
                   </p>
                 </div>
 
@@ -4642,10 +4642,10 @@ function EditModal({
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  {progress > 0 ? `Updating... ${progress}%` : "Saving..."}
+                  {progress > 0 ? `${tx("Updating...")} ${progress}%` : tx("Saving...")}
                 </>
               ) : (
-                "Save Changes"
+                tx("Save Changes")
               )}
             </button>
           </div>
@@ -4836,11 +4836,11 @@ function AddModal({
   };
 
   const getTitle = () => {
-    if (type === "department" && parentId) return "Add Sub-department";
+    if (type === "department" && parentId) return tx("Add Sub-department");
 
-    if (type === "chapter") return "Add Lesson";
+    if (type === "chapter") return tx("Add Lesson");
 
-    return `Add ${type.charAt(0).toUpperCase() + type.slice(1)}`;
+    return tx(`Add ${type.charAt(0).toUpperCase() + type.slice(1)}`);
   };
 
   return (
@@ -5142,7 +5142,7 @@ function AddModal({
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Title *
+                  {tx("Title")} *
                 </label>
 
                 <input
@@ -5373,7 +5373,7 @@ function AddModal({
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Title *
+                  {tx("Title")} *
                 </label>
 
                 <input
@@ -5502,7 +5502,7 @@ function AddModal({
                           </span>
 
                           <span className="text-xs text-gray-400 mt-1">
-                            MP4, WebM, MOV up to 500MB
+                            {tx("MP4, WebM, MOV up to 500MB")}
                           </span>
                         </div>
                       )}
@@ -5600,7 +5600,7 @@ function AddModal({
                     </span>
 
                     <span className="text-xs text-gray-400 mt-1">
-                      PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)
+                      {tx("PDF, DOC, DOCX, TXT, ZIP, RAR (multiple files allowed)")}
                     </span>
                   </div>
 
@@ -5641,7 +5641,7 @@ function AddModal({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Title *
+                    {tx("Title")} *
                   </label>
 
                   <input
@@ -5733,7 +5733,7 @@ function AddModal({
               {/* Options: type and preview toggles side by side */}
               <div className="grid grid-cols-2 gap-3 items-end">
               {/* Type Field */}
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 col-span-2">
                 <label className="text-[13px] font-bold text-[#475569]">
                   {tx("Type")}
                 </label>
@@ -5812,7 +5812,7 @@ function AddModal({
                     htmlFor="add_is_free_preview"
                     className="text-sm font-medium text-gray-700"
                   >
-                    video Free Preview
+                    {tx("Video Free Preview")}
                   </label>
 
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -5922,13 +5922,13 @@ function AddModal({
 
                 <div className="flex-1">
                   <p className="text-sm font-medium text-gray-900">
-                    {progress < 100 ? "Uploading files..." : "Upload complete!"}
+                    {progress < 100 ? tx("Uploading files...") : tx("Upload complete!")}
                   </p>
 
                   <p className="text-xs text-gray-500">
                     {progress < 100
-                      ? "Please wait while we upload your files"
-                      : "Your files have been uploaded successfully"}
+                      ? tx("Please wait while we upload your files")
+                      : tx("Your files have been uploaded successfully")}
                   </p>
                 </div>
 
@@ -5964,10 +5964,10 @@ function AddModal({
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
 
-                  {progress > 0 ? `Creating... ${progress}%` : "Creating..."}
+                  {progress > 0 ? `${tx("Creating...")} ${progress}%` : tx("Creating...")}
                 </>
               ) : (
-                "Save"
+                tx("Save")
               )}
             </button>
           </div>

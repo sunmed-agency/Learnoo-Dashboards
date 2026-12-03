@@ -75,6 +75,7 @@ export const getStudentCourses = async (categoryId?: number | string) => {
   try {
     const params = new URLSearchParams();
     params.set("activated", "1");
+    params.set("light", "1"); // only titles and ids are read
     if (categoryId != null && String(categoryId).trim() !== "") {
       params.set("category_id", String(categoryId));
     }

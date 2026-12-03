@@ -3,7 +3,7 @@
 // ============================================
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { ApiError, getApiErrorMessage } from '@/src/lib/api';
+import { ApiError, clearApiListCache, getApiErrorMessage } from '@/src/lib/api';
 
 export interface QueryState<T> {
   data: T | null;
@@ -96,10 +96,17 @@ export function createQueryHook<T, P extends unknown[] = []>(
       }
     }, []);
 
-    const refetch = useCallback(() => {
+    // Background refreshes (focus, interval) may use the short list cache.
+    const refresh = useCallback(() => {
       paramsRef.current = params;
       return execute();
     }, [params]);
+
+    // A page asks again (usually after a change): always fresh from the server.
+    const refetch = useCallback(() => {
+      clearApiListCache();
+      return refresh();
+    }, [refresh]);
 
     const serializedParams = JSON.stringify(params);
 
@@ -124,21 +131,21 @@ export function createQueryHook<T, P extends unknown[] = []>(
 
       const handleFocus = () => {
         if (document.visibilityState === 'visible') {
-          refetch().catch(() => { });
+          refresh().catch(() => { });
         }
       };
 
       document.addEventListener('visibilitychange', handleFocus);
       return () => document.removeEventListener('visibilitychange', handleFocus);
-    }, [refetch, mergedOptions.refetchOnWindowFocus]);
+    }, [refresh, mergedOptions.refetchOnWindowFocus]);
 
     // Refetch interval
     useEffect(() => {
       if (!mergedOptions.refetchInterval) return;
 
-      const interval = setInterval(() => refetch().catch(() => { }), mergedOptions.refetchInterval);
+      const interval = setInterval(() => refresh().catch(() => { }), mergedOptions.refetchInterval);
       return () => clearInterval(interval);
-    }, [refetch, mergedOptions.refetchInterval]);
+    }, [refresh, mergedOptions.refetchInterval]);
 
     return { ...state, refetch };
   };

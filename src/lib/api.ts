@@ -237,6 +237,22 @@ function createHeaders(includeAuth: boolean = true, isMultipart: boolean = false
 // HTTP Methods
 // ============================================
 
+// ---------------------------------------------------------------------------
+// Short-lived cache for the academic structure lists. Every dashboard page (and
+// every course picker on it) loads the same universities, centers, departments,
+// courses… again; within a minute they are served from memory, and requests made
+// at the same time share one download. Any create/edit/delete through this
+// client, or an explicit refetch(), empties the cache so nobody sees old data
+// after their own change.
+// ---------------------------------------------------------------------------
+const CACHED_LIST_PATH = /^\/v1\/(university|faculty|center|department|course|lecture|chapter|note|feature)$/;
+const LIST_CACHE_MS = 60_000;
+const listCache = new Map<string, { at: number; promise: Promise<unknown> }>();
+
+export function clearApiListCache(): void {
+  listCache.clear();
+}
+
 async function get<T>(
   path: string,
   params?: Record<string, string | number | boolean | undefined>,
@@ -251,12 +267,32 @@ async function get<T>(
     });
   }
 
-  const response = await fetch(url.toString(), {
-    method: 'GET',
-    headers: createHeaders(),
-  });
+  const load = async (): Promise<T> => {
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers: createHeaders(),
+    });
 
-  return handleResponse<T>(response, skipAuthRedirect);
+    return handleResponse<T>(response, skipAuthRedirect);
+  };
+
+  if (typeof window === 'undefined' || !CACHED_LIST_PATH.test(path)) {
+    return load();
+  }
+
+  // Per user and language: the same list differs between accounts and locales.
+  const key = `${getAuthToken() ?? ''}|${Cookies.get('locale') ?? ''}|${url.toString()}`;
+  const cached = listCache.get(key);
+  if (!cached || Date.now() - cached.at > LIST_CACHE_MS) {
+    const promise = load();
+    listCache.set(key, { at: Date.now(), promise });
+    // A failed request is not kept: the next page asks again.
+    promise.catch(() => { if (listCache.get(key)?.promise === promise) listCache.delete(key); });
+    return structuredClone(await promise) as T;
+  }
+
+  // A copy, so a page that sorts or edits its list does not change it for the others.
+  return structuredClone(await cached.promise) as T;
 }
 
 async function post<T>(
@@ -266,6 +302,7 @@ async function post<T>(
   skipAuthRedirect: boolean = false,
   options?: { keepalive?: boolean }
 ): Promise<T> {
+  clearApiListCache(); // a change: lists must be loaded again
   const response = await fetch(buildUrl(path), {
     method: 'POST',
     headers: createHeaders(includeAuth),
@@ -277,6 +314,7 @@ async function post<T>(
 }
 
 async function postMultipart<T>(path: string, formData: FormData, onProgress?: (progress: number) => void): Promise<T> {
+  clearApiListCache(); // a change: lists must be loaded again
   // Use XMLHttpRequest for progress tracking, fallback to fetch if no progress callback
   if (onProgress) {
     return new Promise((resolve, reject) => {
@@ -346,6 +384,7 @@ async function put<T>(
   isMultipart: boolean = false,
   options?: { keepalive?: boolean }
 ): Promise<T> {
+  clearApiListCache(); // a change: lists must be loaded again
   const response = await fetch(buildUrl(path), {
     method: 'PUT',
     headers: createHeaders(true, isMultipart),
@@ -357,6 +396,7 @@ async function put<T>(
 }
 
 async function putMultipart<T>(path: string, formData: FormData, onProgress?: (progress: number) => void): Promise<T> {
+  clearApiListCache(); // a change: lists must be loaded again
   // Use XMLHttpRequest for progress tracking, fallback to fetch if no progress callback
   if (onProgress) {
     return new Promise((resolve, reject) => {
@@ -419,6 +459,7 @@ async function patch<T>(
   data?: unknown,
   options?: { keepalive?: boolean }
 ): Promise<T> {
+  clearApiListCache(); // a change: lists must be loaded again
   const response = await fetch(buildUrl(path), {
     method: 'PATCH',
     headers: createHeaders(),
@@ -430,6 +471,7 @@ async function patch<T>(
 }
 
 async function del<T>(path: string, options?: { keepalive?: boolean }): Promise<T> {
+  clearApiListCache(); // a change: lists must be loaded again
   const response = await fetch(buildUrl(path), {
     method: 'DELETE',
     headers: createHeaders(),
@@ -622,7 +664,8 @@ export const chaptersApi = {
   /** delta > 0 adds views for this student, < 0 removes; the limit never drops below 1. */
   adjustViews: (chapterId: number, studentId: string, delta: number, note?: string) =>
     post<{ data: ViewAdjustResult }>(`/v1/chapter/${chapterId}/viewers/${studentId}/adjust`, { delta, note: note || null }),
-  list: (params?: { lecture_id?: number | string }) => get<ApiListResponse<Chapter>>('/v1/chapter', params),
+  // Light by default: tables and pickers, without each lesson's attachments, discussions and exams.
+  list: (params?: { lecture_id?: number | string; course_id?: number | string; light?: number }) => get<ApiListResponse<Chapter>>('/v1/chapter', { light: 1, ...(params ?? {}) }),
 
   get: (id: number, options?: { skipAuthRedirect?: boolean }) =>
     get<ApiResponse<Chapter>>(`/v1/chapter/${id}`, undefined, options?.skipAuthRedirect ?? false),
@@ -747,7 +790,8 @@ export const coursesApi = {
   review: (id: number, approval: 0 | 1 | 2, reason?: string) =>
     patch<ApiResponse<Course>>(`/v1/course/${id}/approval`, { approval, reason }),
   list: (params?: { category_id?: number; activated?: number; per_page?: number } | Record<string, string | number>) =>
-    get<ApiListResponse<Course>>('/v1/course', params),
+    // Light by default (no lectures/lessons inside each course); `{ light: 0 }` for the full tree.
+    get<ApiListResponse<Course>>('/v1/course', { light: 1, ...(params ?? {}) }),
 
   get: (id: number) => get<ApiResponse<Course>>(`/v1/course/${id}`),
 
@@ -853,7 +897,8 @@ export const languagesApi = {
 // ============================================
 
 export const lecturesApi = {
-  list: (params?: { course_id?: number | string }) => get<ApiListResponse<Lecture>>('/v1/lecture', params),
+  // Light by default: the dashboard only lists lectures, it never reads the lessons inside.
+  list: (params?: { course_id?: number | string; light?: number }) => get<ApiListResponse<Lecture>>('/v1/lecture', { light: 1, ...(params ?? {}) }),
 
   get: (id: number) => get<ApiResponse<Lecture>>(`/v1/lecture/${id}`),
 

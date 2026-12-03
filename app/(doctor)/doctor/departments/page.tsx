@@ -1357,7 +1357,7 @@ export default function DepartmentsPage() {
     data: courses,
     isLoading: coursesLoading,
     refetch: refetchCourses,
-  } = useCourses({});
+  } = useCourses({ light: 0 }); // the tree needs each course's lectures and lessons
 
   const { data: notes, isLoading: notesLoading, refetch: refetchNotes } = useNotes();
 

@@ -41,7 +41,7 @@ export default function ContentManagerPage() {
 
   const t = useTranslations();
 
-  const { data: coursesData, isLoading: coursesLoading, refetch: refetchCourses } = useCourses();
+  const { data: coursesData, isLoading: coursesLoading, refetch: refetchCourses } = useCourses({ light: 0 }); // reads lectures and lessons
 
   const [courses, setCourses] = useState<Course[]>([]);
 

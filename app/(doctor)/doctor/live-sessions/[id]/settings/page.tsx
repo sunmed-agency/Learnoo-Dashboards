@@ -90,18 +90,16 @@ export default function SessionSettingsPage() {
           dept = { id: '0', type: 'department', attributes: { name: 'Unknown' } } as Department;
         }
 
-        const lecturesRes = await api.lectures.list({ course_id: Number(courseId) });
-        const lecturePromises = (lecturesRes.data || []).map(async (lecture) => {
-          const chaptersRes = await api.chapters.list({ lecture_id: lecture.id });
-          return (chaptersRes.data || []).map(chapter => ({
-            chapter,
-            lecture,
-            course,
-            department: dept
-          }));
+        // Two requests for the whole course (lectures, then all its lessons) instead of one per lecture.
+        const [lecturesRes, chaptersRes] = await Promise.all([
+          api.lectures.list({ course_id: Number(courseId) }),
+          api.chapters.list({ course_id: Number(courseId) }),
+        ]);
+        (lecturesRes.data || []).forEach((lecture) => {
+          (chaptersRes.data || [])
+            .filter(chapter => Number(chapter.attributes.lecture_id) === Number(lecture.id))
+            .forEach(chapter => allChapters.push({ chapter, lecture, course, department: dept }));
         });
-        const chaptersArrays = await Promise.all(lecturePromises);
-        chaptersArrays.forEach(arr => allChapters.push(...arr));
       }
 
       setChapters(allChapters);

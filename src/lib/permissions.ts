@@ -24,6 +24,7 @@ export type PermissionKey =
   | 'notifications.send'
   | 'support.view' | 'support.reply' | 'support.update' | 'support.delete'
   | 'downloads.view'
+  | 'instructors.view' | 'instructors.create'
   | 'supervisors.manage';
 
 type UserLike = { attributes?: { permissions?: string[] | null; role?: string } } | null | undefined;
@@ -59,6 +60,8 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   ['/notes-summaries', 'notes.view'],
   ['/electronic-library', 'library.view'],
   ['/schedules', 'schedules.view'],
+  ['/instructors/add', 'instructors.create'],
+  ['/instructors', 'instructors.view'],
   ['/students/add', 'students.create'],
   ['/students', 'students.view'],
   ['/guardians', 'students.view'],
@@ -78,7 +81,7 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
 ];
 
 /** Pages a supervisor can never open (owner / full-admin tools). */
-const NEVER_FOR_SUPERVISORS = ['/settings', '/feature-control', '/ota-upload', '/supervisors', '/instructors'];
+const NEVER_FOR_SUPERVISORS = ['/settings', '/feature-control', '/ota-upload', '/supervisors'];
 
 export function canOpenPage(user: UserLike, pathname: string): boolean {
   if (!isSupervisor(user)) return true;

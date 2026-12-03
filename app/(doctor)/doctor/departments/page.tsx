@@ -2272,57 +2272,10 @@ export default function DepartmentsPage() {
     const chapterId = parseInt(copyMoveNode.data.id);
 
     try {
-      // Get original chapter data to check for attachments
-      const originalChapterResponse = await api.chapters.get(chapterId);
-      const originalChapter = originalChapterResponse.data;
-      const hasAttachments = originalChapter.attributes.attachments && originalChapter.attributes.attachments.length > 0;
-
-      // Copy the chapter to each target lecture
+      // The server copies the lesson with its attachments and shares the same
+      // video and files, so nothing is downloaded or uploaded again here.
       for (const targetLectureIdStr of selectedTargetLectures) {
-        const targetLectureId = parseInt(targetLectureIdStr);
-
-        // Copy the chapter
-        const newChapter = await copyChapter(chapterId, targetLectureId);
-
-        // If the original chapter had attachments, copy them to the new chapter
-        if (hasAttachments && originalChapter.attributes.attachments) {
-          const attachmentFiles: File[] = [];
-
-          // Download each attachment and convert to File object
-          for (const attachment of originalChapter.attributes.attachments) {
-            try {
-              const attachmentPath = attachment.attributes.path;
-              if (attachmentPath) {
-                const response = await fetch(attachmentPath);
-                const blob = await response.blob();
-                const fileName = attachment.attributes.name || `attachment_${attachment.id}`;
-                const file = new File([blob], fileName, { type: blob.type });
-                attachmentFiles.push(file);
-              }
-            } catch (error) {
-              console.error(`Failed to download attachment ${attachment.id}:`, error);
-            }
-          }
-
-          // Upload attachments to the new chapter
-          if (attachmentFiles.length > 0) {
-            await updateChapter(parseInt(newChapter.id), {
-              lecture_id: targetLectureId,
-              title: newChapter.attributes.title,
-              thumbnail: undefined,
-              video: undefined,
-              duration: newChapter.attributes.duration,
-              is_free_preview: newChapter.attributes.is_free_preview,
-              is_free_preview_attachment: newChapter.attributes.is_free_preview_attachment,
-              max_views: newChapter.attributes.max_views,
-              view_by_minute: newChapter.attributes.view_by_minute,
-              type: newChapter.attributes.type,
-              note_type: newChapter.attributes.note_type,
-              content: newChapter.attributes.content,
-              attachments: attachmentFiles,
-            });
-          }
-        }
+        await copyChapter(chapterId, parseInt(targetLectureIdStr));
       }
 
       if (copyMoveMode === "move") {
@@ -2618,7 +2571,7 @@ export default function DepartmentsPage() {
           const [courseId, lectureId] =
             addParentId?.replace("lecture-", "").split("-") || [];
 
-          await createChapter(
+          const createdChapter = await createChapter(
             {
               title: formData.title,
 
@@ -2652,6 +2605,27 @@ export default function DepartmentsPage() {
             },
             (progress) => setUploadProgress(progress),
           );
+
+          // "Also show in": shortcuts that share the uploaded video (no second upload).
+          {
+            const extraLectures: string[] = (formData.also_in_lectures || []).filter((id: string) => id !== lectureId);
+            if (createdChapter?.id && extraLectures.length > 0) {
+              const failed: string[] = [];
+              for (const target of extraLectures) {
+                try {
+                  await api.chapters.copy(parseInt(String(createdChapter.id)), parseInt(target));
+                } catch {
+                  failed.push(target);
+                }
+              }
+              if (failed.length > 0) {
+                toast.error(ar
+                  ? `الدرس اتعمل، بس ما اتنسخش في ${failed.length} محاضرة`
+                  : `Lesson created, but it was not copied to ${failed.length} lecture(s)`);
+              }
+              refetchAll();
+            }
+          }
 
           resetCreateChapter();
 
@@ -2944,6 +2918,8 @@ export default function DepartmentsPage() {
           }}
           onSubmit={handleAddSubmit}
           lessonCreateType={lessonCreateType}
+          courses={courses || []}
+          lecturesByCourse={lecturesByCourse}
           isLoading={
             isCreatingDept ||
             isCreatingCourse ||
@@ -4798,6 +4774,11 @@ interface AddModalProps {
   progress?: number;
 
   lessonCreateType?: string;
+
+  /** For the lesson "also show in" picker. */
+  courses?: Course[];
+
+  lecturesByCourse?: Record<string, Lecture[]>;
 }
 
 function AddModal({
@@ -4810,12 +4791,26 @@ function AddModal({
   isLoading,
   progress = 0,
   lessonCreateType = "video-pdf",
+  courses = [],
+  lecturesByCourse = {},
 }: AddModalProps) {
   const tx = useTx();
   const t = useTranslations();
+  const ar = useLocale() === "ar";
   const [formData, setFormData] = useState<Record<string, any>>(
     {},
   );
+
+  // Lecture the new lesson goes in (parentId = "lecture-{courseId}-{lectureId}").
+  const parentLectureId = type === "chapter" ? parentId?.replace("lecture-", "").split("-")[1] : undefined;
+  const otherLectures = useMemo(() => {
+    if (type !== "chapter") return [];
+    return courses.flatMap((course) => (lecturesByCourse[course.id] || []).map((lecture) => ({
+      ...lecture,
+      course_id: course.id,
+      course_title: course.attributes.title,
+    })));
+  }, [type, courses, lecturesByCourse]);
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
@@ -5757,6 +5752,32 @@ function AddModal({
                   </div>
                 </div>
               </div>
+
+              {/* Also show this lesson in other lectures: shortcuts that play the same video file. */}
+              {otherLectures.length > 0 && (
+                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+                    <Copy className="w-4 h-4 text-blue-500" />
+                    {ar ? "يظهر كمان في (نسخة)" : "Also show in (copy)"}
+                  </h4>
+                  <p className="text-xs text-gray-500">
+                    {ar
+                      ? "اختار المحاضرات اللي الدرس يظهر فيها كمان. الفيديو بيترفع مرة واحدة، والباقي اختصارات منه من غير مساحة زيادة."
+                      : "Pick other lectures to show this lesson in too. The video is uploaded once; the others are shortcuts to it and take no extra space."}
+                  </p>
+                  <CourseTreeSelect
+                    value={formData.also_in_lectures || []}
+                    onMultiChange={(ids: string[]) => setFormData((prev) => ({ ...prev, also_in_lectures: ids }))}
+                    multiple={true}
+                    label={ar ? "المحاضرات" : "Lectures"}
+                    coursesData={courses}
+                    lecturesData={otherLectures}
+                    selectLectures={true}
+                    inline={true}
+                    excludeIds={parentLectureId ? [parentLectureId] : []}
+                  />
+                </div>
+              )}
 
               {/* Attachments Upload */}
 

@@ -559,8 +559,9 @@ export function CourseTreeSelect({
               toggleNode(node.id, e);
             }
           }}
-          style={{ paddingLeft: `${Math.max(node.level * 16, 8)}px` }}
-          className={`flex items-center gap-2 py-2 px-3 rounded-lg text-sm transition-all cursor-pointer ${isExcluded
+          // Depth comes from the nested child list below; a depth-based padding here
+          // doubled it, so deep trees squeezed names down to one letter per line.
+          className={`flex items-center gap-2 py-2 px-2 rounded-lg text-sm transition-all cursor-pointer ${isExcluded
             ? 'text-gray-400 cursor-not-allowed'
             : isSelectable
               ? multiple
@@ -599,7 +600,7 @@ export function CourseTreeSelect({
 
           {getNodeIcon()}
 
-          <span className="whitespace-normal break-words flex-1 min-w-0">
+          <span className="whitespace-normal break-words flex-1" style={{ minWidth: '7rem' }}>
             {node.name}
             {searchCoursesDirectly && searchQuery && node.type === 'course' && node.path.length > 1 && (
               <small className="block mt-1 text-xs font-normal text-slate-500">{node.path.slice(0, -1).join(' / ')}</small>
@@ -611,7 +612,8 @@ export function CourseTreeSelect({
         </div>
 
         {hasChildren && isExpanded && (
-          <div className="flex flex-col mt-0.5 border-l border-slate-100 ml-3">
+          // Inline styles: Tailwind does not scan src/, so new classes here are not generated.
+          <div className="flex flex-col mt-0.5 border-slate-100" style={{ marginInlineStart: 10, borderInlineStartWidth: 1 }}>
             {node.children.map(child => renderTreeItem(child))}
           </div>
         )}
@@ -664,7 +666,7 @@ export function CourseTreeSelect({
 
         <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
           {searchBar}
-          <div className="p-2 overflow-y-auto max-h-[300px] custom-scrollbar">
+          <div className="p-2 overflow-auto max-h-[300px] custom-scrollbar">
             {isLoading ? (
               <div className="py-8 text-center text-sm text-[#64748B] flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-[#2137D6]" />

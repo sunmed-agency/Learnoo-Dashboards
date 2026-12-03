@@ -5676,13 +5676,8 @@ function AddModal({
                 <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                     <Copy className="w-4 h-4 text-blue-500" />
-                    {ar ? "يظهر كمان في (نسخة)" : "Also show in (copy)"}
+                    {ar ? "نسخة في" : "Copy to"}
                   </h4>
-                  <p className="text-xs text-gray-500">
-                    {ar
-                      ? "اختار المحاضرات اللي الدرس يظهر فيها كمان. الفيديو بيترفع مرة واحدة، والباقي اختصارات منه من غير مساحة زيادة."
-                      : "Pick other lectures to show this lesson in too. The video is uploaded once; the others are shortcuts to it and take no extra space."}
-                  </p>
                   <CourseTreeSelect
                     value={formData.also_in_lectures || []}
                     onMultiChange={(ids: string[]) => setFormData((prev) => ({ ...prev, also_in_lectures: ids }))}

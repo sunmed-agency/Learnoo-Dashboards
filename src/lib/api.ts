@@ -858,6 +858,10 @@ export const discussionsApi = {
     put<ApiResponse<Discussion>>(`/v1/discussion/${id}`, data),
 
   delete: (id: number) => del<ApiResponse<Discussion>>(`/v1/discussion/${id}`),
+
+  /** Staff emoji reaction: a new emoji replaces theirs, the same one takes it off. */
+  react: (id: number, emoji: string) =>
+    post<{ data: { reactions: any[]; my_reaction: string | null } }>(`/v1/discussion/${id}/reaction`, { emoji }),
 };
 
 // ============================================

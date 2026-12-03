@@ -8,6 +8,8 @@ export type WatchDiscussionItem = {
     moment?: number | null;
     type?: string | null;
     discussion_type?: string | null;
+    reactions?: { emoji: string; count: number; mine: boolean; users: string[] }[];
+    my_reaction?: string | null;
     parent_id?: number | null;
     replies?: WatchDiscussionItem[];
     image?: string | null;

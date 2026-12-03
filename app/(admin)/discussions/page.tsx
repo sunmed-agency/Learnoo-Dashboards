@@ -33,6 +33,7 @@ import { discussionRoleBadgeKey } from '@/src/lib/discussion-role-badge';
 import { useTx } from '@/src/lib/ui-text';
 import { useAuthStore } from '@/src/stores/authStore';
 import { can } from '@/src/lib/permissions';
+import { useDiscussionReactions, ReactionChips, ReactionPickerButton } from '@/components/discussions/DiscussionReactions';
 
 export default function AdminDiscussionsPage() {
   const t = useTranslations('discussions');
@@ -250,6 +251,9 @@ const DiscussionNode = ({
   const [showReplies, setShowReplies] = useState(false);
   const hasReplies = discussion.replies?.length > 0;
   const isReplyComposerOpen = replyingTo === discussion.id;
+  // Emoji reactions (like WhatsApp) for anyone who can see discussions; students see them on the lesson.
+  const canReact = can(permUser, 'discussions.view');
+  const { reactions, mine, react } = useDiscussionReactions(discussion);
 
   // Detect voice discussions based on actual API structure
   const isVoiceDiscussion = discussion.attributes?.type === 'voice';
@@ -322,6 +326,7 @@ const DiscussionNode = ({
             </div>
           </div>
           <div className="flex items-center gap-1">
+            {canReact && <ReactionPickerButton mine={mine} onPick={react} title={tx("React")} />}
             {canReply && <button
               onClick={() => {
                 setReplyingTo(replyingTo === discussion.id ? null : discussion.id);
@@ -409,6 +414,8 @@ const DiscussionNode = ({
             />
           </div>
         ) : null}
+
+        <ReactionChips reactions={reactions} onToggle={canReact ? react : undefined} />
 
         {isReplyComposerOpen && (
           <AdminReplyComposer

@@ -500,6 +500,7 @@ import { API_BASE_URL } from '@/src/lib/api';
 import { buildDiscussionTree } from '@/components/student/watch/watchChapterDiscussionUtils';
 import { discussionRoleBadgeKey } from '@/src/lib/discussion-role-badge';
 import { useTx } from '@/src/lib/ui-text';
+import { useDiscussionReactions, ReactionChips, ReactionPickerButton } from '@/components/discussions/DiscussionReactions';
 
 export default function AdminDiscussionsPage() {
   const t = useTranslations('discussions');
@@ -723,6 +724,8 @@ const DiscussionNode = ({
   const [showReplies, setShowReplies] = useState(false);
   const hasReplies = discussion.replies?.length > 0;
   const isReplyComposerOpen = replyingTo === discussion.id;
+  // Emoji reactions (like WhatsApp); students see them on the lesson.
+  const { reactions, mine, react } = useDiscussionReactions(discussion);
 
   // Detect voice discussions based on actual API structure
   const isVoiceDiscussion = discussion.attributes?.type === 'voice';
@@ -795,6 +798,7 @@ const DiscussionNode = ({
             </div>
           </div>
           <div className="flex items-center gap-1">
+            <ReactionPickerButton mine={mine} onPick={react} title={tx("React")} />
             <button
               onClick={() => {
                 setReplyingTo(replyingTo === discussion.id ? null : discussion.id);
@@ -882,6 +886,8 @@ const DiscussionNode = ({
             />
           </div>
         ) : null}
+
+        <ReactionChips reactions={reactions} onToggle={react} />
 
         {isReplyComposerOpen && (
           <AdminReplyComposer

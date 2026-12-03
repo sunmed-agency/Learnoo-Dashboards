@@ -4,15 +4,17 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { coursesApi } from '@/src/lib/api';
 import { useCurrentUser } from '@/src/hooks/useAuth';
+import { can, isSupervisor } from '@/src/lib/permissions';
 import type { Course } from '@/src/types';
 
 export default function CourseApprovalPanel({ course, onReviewed }: { course: Course; onReviewed: () => unknown }) {
   const t = useTranslations('courses.review');
-  const { role } = useCurrentUser();
+  const { role, user } = useCurrentUser();
   const [reason, setReason] = useState(course.attributes.reason || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const canReview = role === 'Super Admin';
+  // The Owner, or a supervisor the Owner gave "approve subjects" (same rule as the API).
+  const canReview = role === 'Super Admin' || (isSupervisor(user) && can(user, 'content.approve'));
 
   async function review(approval: 0 | 1 | 2) {
     setBusy(true);
@@ -26,7 +28,7 @@ export default function CourseApprovalPanel({ course, onReviewed }: { course: Co
     } finally { setBusy(false); }
   }
 
-  if (role === 'Admin') return null;
+  if (role === 'Admin' && !canReview) return null;
 
   return <section id="course-review" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
     <h2 className="font-bold">{t('title')}</h2>

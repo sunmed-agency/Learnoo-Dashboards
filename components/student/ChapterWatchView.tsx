@@ -59,7 +59,7 @@ import type { WatermarkResolution } from '@/src/lib/watermark-from-features';
 import { HlsVideoPlayer } from '@/components/student/watch/HlsVideoPlayer';
 import ViewMeterOverlay from '@/components/student/watch/ViewMeterOverlay';
 import { AuthorRoleBadge } from '@/components/student/AuthorRoleBadge';
-import { ReactionChips } from '@/components/discussions/DiscussionReactions';
+import { ReactionChips, ReactionPickerButton, useDiscussionReactions } from '@/components/discussions/DiscussionReactions';
 import { useTx } from '@/src/lib/ui-text';
 
 type ChapterAttachment = NonNullable<Chapter['attributes']['attachments']>[number];
@@ -151,6 +151,8 @@ function DiscussionNode({
   const imageUrl = d.attributes?.image;
   const _duration = d.attributes?.duration;
   const [repliesOpen, setRepliesOpen] = useState(false);
+  // Emoji reactions like WhatsApp: staff and students react to each other's messages.
+  const { reactions, mine, react } = useDiscussionReactions(d);
 
   // Detect voice discussions based on actual API structure
   const isVoice = discussionType === 'voice';
@@ -233,8 +235,7 @@ function DiscussionNode({
         </button>
       )}
 
-      {/* Staff emoji reactions on this message (students only see them). */}
-      <ReactionChips reactions={d.attributes?.reactions ?? []} dark />
+      <ReactionChips reactions={reactions} onToggle={react} dark />
 
       <div className="mt-3 flex items-center gap-4">
         <button
@@ -247,6 +248,7 @@ function DiscussionNode({
         >
           {t('reply')}
         </button>
+        <ReactionPickerButton mine={mine} onPick={react} title={tx("React")} dark />
         {replies.length > 0 && (
           <button
             type="button"

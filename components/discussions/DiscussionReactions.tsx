@@ -84,7 +84,7 @@ export function ReactionChips({ reactions, onToggle, dark = false }: { reactions
 }
 
 /** Smiley button next to Reply that opens the emoji row. */
-export function ReactionPickerButton({ mine, onPick, title }: { mine: string | null; onPick: (emoji: string) => void; title: string }) {
+export function ReactionPickerButton({ mine, onPick, title, dark = false }: { mine: string | null; onPick: (emoji: string) => void; title: string; dark?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -102,14 +102,14 @@ export function ReactionPickerButton({ mine, onPick, title }: { mine: string | n
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-[#F1F5F9] ${mine ? "text-base" : "text-[#64748B] hover:text-[#2137D6]"}`}
+        className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${dark ? "hover:bg-white/10" : "hover:bg-[#F1F5F9]"} ${mine ? "text-base" : dark ? "text-slate-400 hover:text-white" : "text-[#64748B] hover:text-[#2137D6]"}`}
         title={title}
         aria-expanded={open}
       >
         {mine ? <span className="leading-none">{mine}</span> : <SmilePlus className="h-3.5 w-3.5" />}
       </button>
       {open && (
-        <div className="absolute end-0 top-8 z-30 flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-white px-2 py-1 shadow-lg">
+        <div className={`absolute top-8 z-30 flex items-center gap-1 rounded-full border border-[#E2E8F0] bg-white px-2 py-1 shadow-lg ${dark ? "start-0" : "end-0"}`}>
           {REACTION_EMOJIS.map((emoji) => (
             <button
               key={emoji}

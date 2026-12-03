@@ -6,7 +6,6 @@ import { ArrowLeft, FileText, Loader2, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCreateNote } from '@/src/hooks/useNotes';
-import { useCourses } from '@/src/hooks/useCourses';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 
 function getNoteTypes(t: (key: string) => string) {
@@ -33,7 +32,6 @@ export default function AddNotePage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { mutate: createNote, isLoading } = useCreateNote();
-  const { data: courses, isLoading: isLoadingCourses } = useCourses();
   const NOTE_TYPES = getNoteTypes(t);
 
   const validate = () => {

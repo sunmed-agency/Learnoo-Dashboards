@@ -42,7 +42,7 @@ export default function StudentElectronicLibrary() {
   const [tab, setTab] = useState<LibraryMaterialFilter>('all');
   const [q, setQ] = useState('');
   const [courseId, setCourseId] = useState('all');
-  const { data: courses } = useCourses(STUDENT_COURSES_LIST_PARAMS);
+  const courses = studentCourses; // the same list: one request instead of two
   const [activationItemId, setActivationItemId] = useState<string | null>(null);
   const [activationContextTitle, setActivationContextTitle] = useState('');
 

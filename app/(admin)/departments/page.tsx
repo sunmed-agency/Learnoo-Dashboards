@@ -59,7 +59,6 @@ import {
   useCreateCode,
 } from "@/src/hooks";
 
-import { useStudents } from "@/src/hooks/useStudents";
 import { useInstructors } from "@/src/hooks/useInstructors";
 import { useCurrentUser } from "@/src/hooks/useAuth";
 
@@ -1328,7 +1327,8 @@ export default function DepartmentsPage() {
   const { mutate: uploadPreActivation, isLoading: isUploadingPreActivation } =
     useUploadPreActivation();
 
-  const { data: students } = useStudents();
+  // Not fetched any more: the detail panel never used it (StudentSelector loads its own page of students).
+  const students: unknown[] = [];
 
   const { data: instructorsResponse, isLoading: instructorsLoading } = useInstructors();
 

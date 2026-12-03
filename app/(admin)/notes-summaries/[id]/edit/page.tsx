@@ -6,7 +6,6 @@ import { ArrowLeft, Save, Loader2, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useNote, useUpdateNote } from '@/src/hooks/useNotes';
-import { useCourses } from '@/src/hooks/useCourses';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 
 function getNoteTypes(t: (key: string) => string) {
@@ -29,7 +28,6 @@ export default function EditNotePage() {
 
   const { data: note, isLoading: isLoadingNote, error } = useNote(noteId);
   const { mutate: updateNote, isLoading: isUpdating } = useUpdateNote();
-  const { data: courses, isLoading: isLoadingCourses } = useCourses();
   const NOTE_TYPES = getNoteTypes(t);
 
   const [title, setTitle] = useState('');

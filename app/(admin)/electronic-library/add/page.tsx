@@ -6,7 +6,6 @@ import { ArrowLeft, Loader2, ChevronDown, ChevronRight, FolderOpen, BookOpen } f
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCreateLibrary } from '@/src/hooks/useLibraries';
-import { useCourses } from '@/src/hooks/useCourses';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 
@@ -14,7 +13,6 @@ export default function AddLibraryItemPage() {
   const t = useTranslations();
   const router = useRouter();
   const { mutate: createLibrary, isLoading, progress } = useCreateLibrary();
-  const { data: courses, isLoading: isLoadingCourses } = useCourses();
   const { canUseActivations } = useCurrentUser();
 
   const [coverImage, setCoverImage] = useState<File | null>(null);

@@ -8,7 +8,6 @@ import { useAuthStore } from '@/src/stores/authStore';
 import { can } from '@/src/lib/permissions';
 import Image from 'next/image';
 import { useLibraries, useDeleteLibrary } from '@/src/hooks/useLibraries';
-import { useCourses } from '@/src/hooks/useCourses';
 import type { Library } from '@/src/types';
 
 function formatDate(dateString: string | null): string {
@@ -41,7 +40,6 @@ export default function ElectronicLibraryPage() {
   }, [searchQuery]);
 
   const { data: librariesResponse, isLoading, error, refetch } = useLibraries();
-  const { data: courses, isLoading: isLoadingCourses } = useCourses();
   const { mutate: deleteLibrary, isLoading: isDeleting } = useDeleteLibrary();
 
   const libraries = librariesResponse || [];

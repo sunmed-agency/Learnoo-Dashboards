@@ -6,7 +6,6 @@ import { ArrowLeft, Save, Loader2, ChevronDown, ChevronRight, FolderOpen, BookOp
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useLibrary, useUpdateLibrary } from '@/src/hooks/useLibraries';
-import { useCourses } from '@/src/hooks/useCourses';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 import type { Attachment, Course } from '@/src/types';
@@ -28,7 +27,6 @@ export default function EditLibraryItemPage() {
 
   const { data: library, isLoading: isLoadingLibrary, error } = useLibrary(libraryId);
   const { mutate: updateLibrary, isLoading: isUpdating, progress } = useUpdateLibrary();
-  const { data: courses, isLoading: isLoadingCourses } = useCourses();
   const { canUseActivations } = useCurrentUser();
 
   const [coverImage, setCoverImage] = useState<File | null>(null);

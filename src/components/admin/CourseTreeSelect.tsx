@@ -85,8 +85,11 @@ export function CourseTreeSelect({
   const { data: centersData, isLoading: isLoadingCenters } = useCenters();
   const { data: facultiesData, isLoading: isLoadingFacs } = useFaculties();
   const { data: departmentsData, isLoading: isLoadingDepts } = useDepartments();
-  const { data: internalCoursesData, isLoading: isLoadingCourses } = useCourses();
-  const { data: internalChaptersData, isLoading: isLoadingChapters } = useChapters();
+  // Courses and lessons are only fetched when the page did not pass them (lessons
+  // only when they can be picked): every page that mounts this tree used to load
+  // both lists again.
+  const { data: internalCoursesData, isLoading: isLoadingCourses } = useCourses(undefined, { enabled: outerCoursesData === undefined });
+  const { data: internalChaptersData, isLoading: isLoadingChapters } = useChapters(undefined, { enabled: selectChapters && outerChaptersData === undefined });
 
   const universities = useMemo(() => universitiesData ?? [], [universitiesData]);
   const centers = useMemo(() => centersData ?? [], [centersData]);
@@ -97,7 +100,7 @@ export function CourseTreeSelect({
   const lectures = useMemo(() => outerLecturesData ?? [], [outerLecturesData]);
   const chapters = useMemo(() => (outerChaptersData !== undefined ? outerChaptersData : internalChaptersData) ?? [], [outerChaptersData, internalChaptersData]);
 
-  const isLoading = isLoadingUnivs || isLoadingCenters || isLoadingFacs || isLoadingDepts || (outerCoursesData === undefined && isLoadingCourses) || (outerChaptersData === undefined && isLoadingChapters);
+  const isLoading = isLoadingUnivs || isLoadingCenters || isLoadingFacs || isLoadingDepts || (outerCoursesData === undefined && isLoadingCourses) || (selectChapters && outerChaptersData === undefined && isLoadingChapters);
 
   const selectedValues: string[] = useMemo(() => {
     if (multiple) {

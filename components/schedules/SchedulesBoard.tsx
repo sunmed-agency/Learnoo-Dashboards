@@ -42,7 +42,8 @@ export default function SchedulesBoard({ canUpload = false, canDelete = canUploa
   const fileRef = useRef<HTMLInputElement | null>(null);
   const replaceRef = useRef<HTMLInputElement | null>(null);
   const [replaceTarget, setReplaceTarget] = useState<{ courseId: number; doc: Attachment } | null>(null);
-  const { data: courses } = useCourses({ per_page: 500 });
+  // Only the upload form (staff) picks a course; students never need the list.
+  const { data: courses } = useCourses({ per_page: 500 }, { enabled: canUpload });
 
   const refresh = () =>
     api.timetable

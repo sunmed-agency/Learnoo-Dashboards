@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDebounce } from 'use-debounce';
 import { useCreateCode } from '@/src/hooks';
-import { useCourses } from '@/src/hooks/useCourses';
 import { useChapters } from '@/src/hooks/useChapters';
 import { useLibraries } from '@/src/hooks/useLibraries';
 import { useLiveRooms } from '@/src/hooks/useLiveRooms';
@@ -92,7 +91,6 @@ function GenerateCodeForm() {
   const searchParams = useSearchParams();
   const { mutate: createCode, isLoading } = useCreateCode();
   const CODE_TYPES = useCodeTypes(t);
-  const { data: courses } = useCourses();
   const { data: libraries } = useLibraries();
   const { data: departments } = useDepartments();
 

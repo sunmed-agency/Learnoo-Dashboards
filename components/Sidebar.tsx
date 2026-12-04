@@ -196,7 +196,8 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
   // Device transfer requests: their own page, right under the activity.
   items.push({ name: t('sidebar.deviceApprovals'), icon: Smartphone, path: '/device-requests', permission: 'devices.view' });
   items.push({ name: t('sidebar.downloads'), icon: Download, path: '/downloads', permission: 'downloads.view' });
-  items.push({ name: t('sidebar.profileSettings'), icon: Settings, path: '/settings', permission: '-' });
+  // Supervisors see Settings only when given at least one platform setting.
+  items.push({ name: t('sidebar.profileSettings'), icon: Settings, path: '/settings', permission: 'settings.branding|settings.general|settings.legal|settings.watermark|settings.features' });
   // Every phone downloads what is uploaded here: the owner, or a supervisor given it.
   items.push({ name: t('sidebar.otaUpload'), icon: Smartphone, path: '/ota-upload', ...(owner ? {} : { permission: 'app_updates.manage', supervisorsOnly: true }) });
 

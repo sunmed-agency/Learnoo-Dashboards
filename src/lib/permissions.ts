@@ -24,16 +24,21 @@ export type PermissionKey =
   | 'notifications.send'
   | 'support.view' | 'support.reply' | 'support.update' | 'support.delete'
   | 'downloads.view'
-  | 'instructors.view' | 'instructors.create'
+  | 'instructors.view' | 'instructors.create' | 'instructors.edit' | 'instructors.delete'
   | 'app_updates.manage'
+  | 'settings.branding' | 'settings.general' | 'settings.legal' | 'settings.watermark' | 'settings.features'
   | 'supervisors.manage';
 
 type UserLike = { attributes?: { permissions?: string[] | null; role?: string } } | null | undefined;
 
-/** Null for owners, full admins and every other role: they are not limited here. */
+/**
+ * Every admin works from a permission list (no "full admins" any more; one without a list may
+ * do nothing). Null for the owner and every other role: they are not limited here.
+ */
 export function supervisorPermissions(user: UserLike): string[] | null {
+  if (user?.attributes?.role !== 'Admin') return null;
   const permissions = user?.attributes?.permissions;
-  return user?.attributes?.role === 'Admin' && Array.isArray(permissions) ? permissions : null;
+  return Array.isArray(permissions) ? permissions : [];
 }
 
 export function isSupervisor(user: UserLike): boolean {
@@ -78,25 +83,25 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   // Only supervisors given it (the page itself limits them to their own permissions).
   ['/supervisors', 'supervisors.manage'],
   ['/ota-upload', 'app_updates.manage'],
-  // Profile settings only; every other settings page is for full admins.
+  // Platform settings: each page by its own permission; the rest of /settings is the owner's.
   ['/settings/profile', ''],
+  ['/settings/branding', 'settings.branding'],
+  ['/settings/general', 'settings.general'],
+  ['/settings/terms', 'settings.legal'],
+  ['/settings/watermark', 'settings.watermark'],
+  ['/settings/features', 'settings.features'],
+  ['/feature-control', 'settings.features'],
 ];
 
 /** Pages a supervisor can never open (owner / full-admin tools). */
 const NEVER_FOR_SUPERVISORS = ['/settings', '/feature-control', '/supervisors'];
 
-/** The owner's pages: a full admin never opens them (a supervisor only when given the permission). */
-const OWNER_PAGES = [
-  '/dashboard', '/reports', '/activity', '/supervisors', '/ota-upload',
-  '/settings/app-update', '/settings/landing-plans', '/settings/views', '/settings/backups', '/settings/permission-profiles',
-];
-
-const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
-
 export function canOpenPage(user: UserLike, pathname: string): boolean {
-  const role = user?.attributes?.role;
-  if (role === 'Admin' && !isSupervisor(user)) return !OWNER_PAGES.some((prefix) => under(pathname, prefix));
   if (!isSupervisor(user)) return true;
+  // The settings list itself (it shows only the settings this account was given).
+  if (pathname === '/settings') return true;
+  // A teacher's edit page needs instructors.edit (instructors.view only lists them).
+  if (/^\/instructors\/[^/]+\/edit(\/|$)/.test(pathname)) return can(user, 'instructors.edit');
   const match = PAGE_PERMISSIONS.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (match) return match[1] === '' || can(user, match[1]);
   return !NEVER_FOR_SUPERVISORS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

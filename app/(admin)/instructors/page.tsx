@@ -20,7 +20,7 @@ import type { Student } from '@/src/types';
 import { StudentStatusLabels } from '@/src/types';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import { useTx } from '@/src/lib/ui-text';
-import { can, isSupervisor } from '@/src/lib/permissions';
+import { can } from '@/src/lib/permissions';
 
 export default function InstructorsPage() {
   const tx = useTx();
@@ -29,8 +29,9 @@ export default function InstructorsPage() {
   const { role, user } = useCurrentUser();
   // Supervisors only see teachers and, with instructors.create, add them;
   // editing, deleting, passwords and activations stay with full admins.
-  const supervisor = isSupervisor(user);
   const canCreate = can(user, 'instructors.create');
+  const canEdit = can(user, 'instructors.edit');
+  const canDelete = can(user, 'instructors.delete');
   const canManagePublishing = role === 'Super Admin';
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -239,7 +240,7 @@ export default function InstructorsPage() {
                             type="checkbox"
                             checked={instructor.attributes.can_use_activations || false}
                             onChange={() => handleToggleCanUseActivations(instructor)}
-                            disabled={isToggling || supervisor}
+                            disabled={isToggling || !canEdit}
                             className="sr-only peer"
                           />
                           <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
@@ -247,8 +248,9 @@ export default function InstructorsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      {!supervisor && (
+                      {(canEdit || canDelete) && (
                       <div className="flex items-center justify-end gap-2">
+                        {canEdit && (<>
                         <button
                           onClick={() => handleResetPassword(instructor)}
                           disabled={isResetting}
@@ -267,6 +269,8 @@ export default function InstructorsPage() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </Link>
+                        </>)}
+                        {canDelete && (
                         <button
                           onClick={() => handleDelete(instructor.id)}
                           disabled={isDeleting}
@@ -278,6 +282,7 @@ export default function InstructorsPage() {
                             <Trash2 className="w-4 h-4" />
                           )}
                         </button>
+                        )}
                       </div>
                       )}
                     </td>

@@ -4,11 +4,12 @@ import React from 'react';
 import { useTranslations } from 'next-intl';
 import SettingsCard from '@/components/settings/SettingsCard';
 import { useCurrentUser } from '@/src/hooks/useAuth';
+import { can, isSupervisor } from '@/src/lib/permissions';
 
 export default function PlatformSettingsPage() {
   const t = useTranslations('header.titles');
   const tSettings = useTranslations('platformSettings');
-  const { role } = useCurrentUser();
+  const { role, user } = useCurrentUser();
   const isInstructor = role === 'Instructor';
   const isOwner = role === 'Super Admin';
 
@@ -17,7 +18,8 @@ export default function PlatformSettingsPage() {
       icon: 'Settings' as const,
       titleKey: 'generalSettings',
       href: '/settings/general',
-      adminOnly: true
+      adminOnly: true,
+      permission: 'settings.general'
     },
     {
       icon: 'User' as const,
@@ -31,19 +33,22 @@ export default function PlatformSettingsPage() {
       icon: 'Palette' as const,
       titleKey: 'branding',
       href: '/settings/branding',
-      adminOnly: true
+      adminOnly: true,
+      permission: 'settings.branding'
     },
     {
       icon: 'FileText' as const,
       titleKey: 'termsPrivacy',
       href: '/settings/terms',
-      adminOnly: true
+      adminOnly: true,
+      permission: 'settings.legal'
     },
     {
       icon: 'Image' as const,
       titleKey: 'watermark',
       href: '/settings/watermark',
-      adminOnly: true
+      adminOnly: true,
+      permission: 'settings.watermark'
     },
     {
       icon: 'Smartphone' as const,
@@ -63,7 +68,8 @@ export default function PlatformSettingsPage() {
       icon: 'ShieldCheck' as const,
       titleKey: 'featureControl',
       href: '/settings/features',
-      adminOnly: true
+      adminOnly: true,
+      permission: 'settings.features'
     },
     {
       icon: 'Settings' as const,
@@ -90,7 +96,9 @@ export default function PlatformSettingsPage() {
 
   const settingsCategories = (isInstructor
     ? allSettingsCategories.filter(c => !c.adminOnly)
-    : allSettingsCategories).filter(c => !('ownerOnly' in c && c.ownerOnly) || isOwner);
+    : allSettingsCategories).filter(c => !('ownerOnly' in c && c.ownerOnly) || isOwner)
+    // Admins see only the settings the owner gave them (the profile always).
+    .filter(c => !isSupervisor(user) || !('permission' in c) || can(user, String(c.permission)));
 
   return (
     <div className="flex flex-col h-full">

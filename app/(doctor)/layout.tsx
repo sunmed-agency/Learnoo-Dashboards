@@ -12,7 +12,9 @@ export default function DoctorLayout({
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const readOnlyRoute = /^\/doctor\/(universities|centers|faculties|departments)\/(add|[^/]+\/edit)$/.test(pathname) || /^\/doctor\/courses\/[^/]+\/edit$/.test(pathname);
+  // Platform settings (branding, general, terms, watermark) are not a teacher's: the owner gives them to admins only.
+  const readOnlyRoute = /^\/doctor\/(universities|centers|faculties|departments)\/(add|[^/]+\/edit)$/.test(pathname) || /^\/doctor\/courses\/[^/]+\/edit$/.test(pathname)
+    || /^\/doctor\/settings\/(branding|general|terms|watermark)$/.test(pathname);
   useEffect(() => {
     if (readOnlyRoute) router.replace('/doctor/departments');
   }, [readOnlyRoute, router]);

@@ -86,7 +86,7 @@ export default function PermissionProfilesPage() {
                   <div className="min-w-0">
                     <h2 className="truncate text-[16px] font-bold text-[#111827]">{profile.name}</h2>
                     <p className="text-[12px] text-[#6B7280]">
-                      {profile.full_access ? (ar ? 'كل الصلاحيات' : 'Full access') : (ar ? `${profile.permissions.length} صلاحية` : `${profile.permissions.length} permissions`)}
+                      {ar ? `${profile.permissions.length} صلاحية` : `${profile.permissions.length} permissions`}
                       {' · '}
                       {ar ? `${profile.users_count} حساب` : `${profile.users_count} accounts`}
                     </p>
@@ -97,7 +97,7 @@ export default function PermissionProfilesPage() {
                   <button type="button" onClick={() => confirmDelete(profile)} disabled={remove.isPending} className="rounded-lg p-2 text-[#6B7280] hover:bg-red-50 hover:text-red-600" aria-label={ar ? 'مسح' : 'Delete'} title={ar ? 'مسح' : 'Delete'}><Trash2 className="h-4 w-4" /></button>
                 </div>
               </div>
-              {!profile.full_access && names.length > 0 && (
+              {names.length > 0 && (
                 <ul className="flex flex-wrap gap-1.5">
                   {names.map((name) => <li key={name} className="rounded-lg bg-[#F4F5FD] px-2 py-1 text-[12px] text-[#1F33C4]">{name}</li>)}
                 </ul>
@@ -122,7 +122,6 @@ export default function PermissionProfilesPage() {
 function ProfileEditor({ catalog, profile, onClose, onSaved }: { catalog: PermissionCatalog; profile: PermissionProfile | null; onClose: () => void; onSaved: () => void }) {
   const ar = useLocale() === 'ar';
   const [name, setName] = useState(profile?.name ?? '');
-  const [fullAccess, setFullAccess] = useState(profile?.full_access ?? false);
   const [permissions, setPermissions] = useState<Set<string>>(() => new Set(profile?.permissions ?? []));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -130,10 +129,10 @@ function ProfileEditor({ catalog, profile, onClose, onSaved }: { catalog: Permis
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!name.trim()) { setError(ar ? 'اكتب اسم الملف.' : 'Enter a profile name.'); return; }
-    if (!fullAccess && permissions.size === 0) { setError(ar ? 'اختار صلاحية واحدة على الأقل، أو «كل الصلاحيات».' : 'Choose at least one permission, or full access.'); return; }
+    if (permissions.size === 0) { setError(ar ? 'اختار صلاحية واحدة على الأقل.' : 'Choose at least one permission.'); return; }
     setError(''); setSaving(true);
     try {
-      const data = { name: name.trim(), full_access: fullAccess, permissions: fullAccess ? [] : [...permissions] };
+      const data = { name: name.trim(), full_access: false, permissions: [...permissions] };
       if (profile) await permissionProfilesApi.update(profile.id, data); else await permissionProfilesApi.create(data);
       toast.success(profile ? (ar ? 'اتحفظ الملف، والحسابات اللي عليه اتحدّثت' : 'Profile saved; its accounts were updated') : (ar ? 'اتعمل الملف' : 'Profile created'));
       onSaved();
@@ -156,16 +155,7 @@ function ProfileEditor({ catalog, profile, onClose, onSaved }: { catalog: Permis
             <label htmlFor="profile-name" className="text-[13px] font-medium text-[#4B5563]">{ar ? 'اسم الملف' : 'Profile name'}</label>
             <input id="profile-name" value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder={ar ? 'مثلًا: مشرف امتحانات' : 'e.g. Exams supervisor'} className="w-full rounded-xl border border-[#EEEEEE] bg-white px-3 py-2.5 text-[14px] focus:border-[#2137D6] focus:outline-none focus:ring-2 focus:ring-[#2137D6]/20" />
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#F9FAFB] p-3">
-            <input type="checkbox" checked={fullAccess} onChange={(e) => setFullAccess(e.target.checked)} className="mt-1 h-4 w-4 accent-[#2137D6]" />
-            <span>
-              <span className="block text-[14px] font-semibold text-[#111827]">{ar ? 'كل الصلاحيات (أدمن كامل)' : 'Full access (full admin)'}</span>
-              <span className="block text-[12px] text-[#6B7280]">{ar ? 'الحساب يقدر يعمل كل حاجة الأدمن بيعملها. صفحات المالك بتفضل ليك بس.' : 'The account can do everything an admin can. Owner-only pages stay yours.'}</span>
-            </span>
-          </label>
-          {!fullAccess && (
-            <PermissionMatrix catalog={catalog} value={permissions} onChange={setPermissions} />
-          )}
+          <PermissionMatrix catalog={catalog} value={permissions} onChange={setPermissions} />
           {error && <p role="alert" className="text-[13px] text-red-600">{error}</p>}
         </div>
         <div className="flex flex-col-reverse gap-2 border-t border-[#F3F4F6] px-5 py-4 sm:flex-row sm:justify-end">

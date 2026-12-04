@@ -8,7 +8,7 @@ import toast, { Toaster } from 'react-hot-toast';
 import { Activity, History, Pause, Pencil, Play, Plus, Search, ShieldCheck, Trash2, UserCheck, Users } from 'lucide-react';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import api, { getApiErrorMessage, type PermissionCatalog, type Supervisor } from '@/src/lib/api';
-import SupervisorEditor, { matchingPreset } from '@/components/supervisors/SupervisorEditor';
+import SupervisorEditor from '@/components/supervisors/SupervisorEditor';
 import SupervisorActivity from '@/components/supervisors/SupervisorActivity';
 import { can, isSupervisor } from '@/src/lib/permissions';
 
@@ -76,11 +76,9 @@ export default function SupervisorsPage() {
 
   const formatDate = (iso?: string | null) => (iso ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)) : null);
 
-  const summary = (s: Supervisor, c?: PermissionCatalog) => {
+  // The owner's own profile name, or how many permissions were picked (nothing built in).
+  const summary = (s: Supervisor, _c?: PermissionCatalog) => {
     if (s.permission_profile) return { text: s.permission_profile.name, preset: true };
-    if (s.full_access) return { text: ar ? 'كل الصلاحيات (أدمن)' : 'Full access (admin)', preset: true };
-    const preset = c ? matchingPreset(s.permissions, c) : undefined;
-    if (preset) return { text: ar ? preset.label.ar : preset.label.en || preset.label.ar, preset: true };
     const n = s.permissions.length;
     return { text: ar ? (n === 1 ? 'صلاحية واحدة' : n === 2 ? 'صلاحيتين' : `${number.format(n)} صلاحيات`) : `${number.format(n)} permission${n === 1 ? '' : 's'}`, preset: false };
   };

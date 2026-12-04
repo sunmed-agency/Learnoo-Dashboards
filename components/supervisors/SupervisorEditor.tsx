@@ -5,18 +5,10 @@ import { useLocale } from 'next-intl';
 import toast from 'react-hot-toast';
 import { Info, Loader2, X } from 'lucide-react';
 import PasswordInput from '@/components/ui/PasswordInput';
-import PermissionMatrix, { Switch, withRequirements } from '@/components/supervisors/PermissionMatrix';
+import PermissionMatrix, { Switch } from '@/components/supervisors/PermissionMatrix';
 import api, { ApiError, getApiErrorMessage, type PermissionCatalog, type Supervisor, type SupervisorInput } from '@/src/lib/api';
 
 export { withRequirements } from '@/components/supervisors/PermissionMatrix';
-
-const sameSet = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((k) => b.has(k));
-
-/** The preset whose permissions match exactly (with or without its dependencies), if any. */
-export function matchingPreset(permissions: string[], catalog: PermissionCatalog) {
-  const current = new Set(permissions);
-  return catalog.presets.find((preset) => sameSet(current, new Set(preset.permissions)) || sameSet(current, withRequirements(preset.permissions, catalog)));
-}
 
 const inputClass = 'w-full rounded-xl border border-[#EEEEEE] bg-white px-3 py-2.5 text-[14px] text-[#111827] focus:border-[#2137D6] focus:outline-none focus:ring-2 focus:ring-[#2137D6]/20';
 const labelClass = 'text-[13px] font-medium text-[#4B5563]';
@@ -32,7 +24,6 @@ interface Props {
 export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved }: Props) {
   const locale = useLocale();
   const ar = locale === 'ar';
-  const label = (l: { ar: string; en: string }) => (ar ? l.ar : l.en) || l.ar || l.en;
   const isEdit = supervisor !== null;
 
   const [firstName, setFirstName] = useState(supervisor?.first_name ?? '');
@@ -42,18 +33,14 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
   const [password, setPassword] = useState('');
   const [active, setActive] = useState(supervisor?.active ?? true);
   const [permissions, setPermissions] = useState<Set<string>>(() => new Set(supervisor?.permissions ?? []));
-  const [custom, setCustom] = useState(() => (supervisor ? !matchingPreset(supervisor.permissions, catalog) : false));
-  // A permission profile (from Settings → permission profiles), or full access (a full admin), or the switches below.
+  // Nothing built in: one of the owner's permission profiles (Settings → permission profiles), or the switches below.
   const profiles = catalog.profiles ?? [];
   const [profileId, setProfileId] = useState<number | null>(supervisor?.permission_profile?.id ?? null);
-  const [fullAccess, setFullAccess] = useState(Boolean(supervisor?.full_access) && !supervisor?.permission_profile);
   const profile = profiles.find((p) => p.id === profileId) ?? null;
   const [note, setNote] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  const activePreset = custom || profileId !== null || fullAccess ? undefined : matchingPreset([...permissions], catalog);
-  const allAccess = fullAccess || Boolean(profile?.full_access);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !saving) onClose(); };
@@ -71,33 +58,21 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
   });
 
   const changePermissions = (next: Set<string>) => {
-    setCustom(true); setProfileId(null); setFullAccess(false); setNote(null);
+    setProfileId(null); setNote(null);
     setPermissions(next);
     clearError('permissions');
   };
 
-  const choosePreset = (key: string | null) => {
-    setNote(null); setProfileId(null); setFullAccess(false);
-    if (key === null) { setCustom(true); return; }
-    const preset = catalog.presets.find((p) => p.key === key);
-    if (!preset) return;
-    setCustom(false);
-    setPermissions(withRequirements(preset.permissions, catalog));
-    clearError('permissions');
-  };
+  const chooseCustom = () => { setNote(null); setProfileId(null); };
 
   const chooseProfile = (id: number) => {
     const chosen = profiles.find((p) => p.id === id);
     if (!chosen) return;
-    setNote(null); setCustom(false); setFullAccess(false); setProfileId(id);
+    setNote(null); setProfileId(id);
     setPermissions(new Set(chosen.permissions));
     clearError('permissions');
   };
 
-  const chooseFullAccess = () => {
-    setNote(null); setCustom(false); setProfileId(null); setFullAccess(true);
-    clearError('permissions');
-  };
 
   const validate = () => {
     const next: Record<string, string> = {};
@@ -107,7 +82,7 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
     else if (!/^\S+@\S+\.\S+$/.test(email.trim())) next.email = ar ? 'الإيميل مش مكتوب صح' : 'Email is not valid';
     if (!isEdit && !password) next.password = ar ? 'اكتب كلمة سر للمشرف' : 'Password is required';
     else if (password && password.length < 8) next.password = ar ? 'كلمة السر لازم تكون 8 حروف على الأقل' : 'Password must be at least 8 characters';
-    if (!fullAccess && profileId === null && permissions.size === 0) next.permissions = ar ? 'اختار صلاحية واحدة على الأقل' : 'Choose at least one permission';
+    if (profileId === null && permissions.size === 0) next.permissions = ar ? 'اختار صلاحية واحدة على الأقل' : 'Choose at least one permission';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -123,9 +98,7 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
       active,
       ...(profileId !== null
         ? { permission_profile_id: profileId }
-        : fullAccess
-          ? { full_access: true, permission_profile_id: null }
-          : { permissions: [...permissions], full_access: false, permission_profile_id: null }),
+        : { permissions: [...permissions], permission_profile_id: null }),
     };
     if (password) data.password = password;
     setSaving(true);
@@ -226,30 +199,19 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
                 <div className="flex flex-wrap gap-2">
                   {profiles.map((p) => (
                     <button key={p.id} type="button" onClick={() => chooseProfile(p.id)} className={chip(profileId === p.id)} aria-pressed={profileId === p.id}>
-                      {p.name}{p.full_access ? (ar ? ' (كل الصلاحيات)' : ' (full access)') : ''}
+                      {p.name}
                     </button>
                   ))}
                 </div>
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              {/* A supervisor managing supervisors can only give their own permissions, never full access. */}
-              {catalog.can_grant_full_access !== false && (
-                <button type="button" onClick={chooseFullAccess} className={chip(fullAccess)} aria-pressed={fullAccess}>
-                  {ar ? 'كل الصلاحيات (أدمن)' : 'Full access (admin)'}
-                </button>
-              )}
-              {catalog.presets.map((preset) => (
-                <button key={preset.key} type="button" onClick={() => choosePreset(preset.key)} className={chip(activePreset?.key === preset.key)} aria-pressed={activePreset?.key === preset.key}>
-                  {label(preset.label)}
-                </button>
-              ))}
-              <button type="button" onClick={() => choosePreset(null)} className={chip(!activePreset && !fullAccess && profileId === null)} aria-pressed={!activePreset && !fullAccess && profileId === null}>
-                {ar ? 'مخصص' : 'Custom'}
+              <button type="button" onClick={chooseCustom} className={chip(profileId === null)} aria-pressed={profileId === null}>
+                {ar ? 'مخصص (أختار بنفسي)' : 'Custom (pick myself)'}
               </button>
             </div>
             <p className="text-[12px] text-[#6B7280]">
-              {ar ? 'اختار نوع جاهز يملالك الصلاحيات، وبعدها تقدر تعدّل فيها براحتك تحت.' : 'Pick a ready type to fill the permissions, then adjust them below as you like.'}
+              {ar ? 'اختار ملف صلاحيات من اللي إنت عاملهم في الإعدادات، أو علّم الصلاحيات بنفسك تحت.' : 'Pick one of your permission profiles from Settings, or tick the permissions yourself below.'}
             </p>
             {profile && (
               <p className="flex items-start gap-2 rounded-xl bg-[#F4F5FD] px-3 py-2 text-[13px] text-[#1F33C4]" role="status">
@@ -259,7 +221,6 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
             )}
           </section>
 
-          {allAccess ? null : (
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-[15px] font-bold text-[#111827]">{ar ? 'الصلاحيات' : 'Permissions'}</h3>
@@ -275,7 +236,6 @@ export default function SupervisorEditor({ catalog, supervisor, onClose, onSaved
             )}
             <PermissionMatrix catalog={catalog} value={permissions} onChange={changePermissions} />
           </section>
-          )}
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-[#F3F4F6] px-5 py-4 sm:flex-row sm:justify-end sm:px-6">

@@ -49,13 +49,15 @@ export default function PlatformSettingsPage() {
       icon: 'Smartphone' as const,
       titleKey: 'appUpdate',
       href: '/settings/app-update',
-      adminOnly: true
+      adminOnly: true,
+      ownerOnly: true
     },
     {
       icon: 'CreditCard' as const,
       titleKey: 'landingPlans',
       href: '/settings/landing-plans',
-      adminOnly: true
+      adminOnly: true,
+      ownerOnly: true
     },
     {
       icon: 'ShieldCheck' as const,

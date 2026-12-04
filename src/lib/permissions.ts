@@ -86,7 +86,10 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
 const NEVER_FOR_SUPERVISORS = ['/settings', '/feature-control', '/supervisors'];
 
 /** The owner's pages: a full admin never opens them (a supervisor only when given the permission). */
-const OWNER_PAGES = ['/dashboard', '/reports', '/activity', '/supervisors', '/ota-upload'];
+const OWNER_PAGES = [
+  '/dashboard', '/reports', '/activity', '/supervisors', '/ota-upload',
+  '/settings/app-update', '/settings/landing-plans', '/settings/views', '/settings/backups', '/settings/permission-profiles',
+];
 
 const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 

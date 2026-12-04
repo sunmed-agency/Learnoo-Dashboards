@@ -21,10 +21,15 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAppVersions, useCreateAppVersion, useUpdateAppVersion, useDeleteAppVersion } from '@/src/hooks';
 import type { AppVersion } from '@/src/types';
+import { useCurrentUser } from '@/src/hooks/useAuth';
+import { supervisorHome } from '@/src/lib/permissions';
 
 export default function OtaUploadPage() {
   const t = useTranslations('otaUpload');
   const router = useRouter();
+  // Back goes to the user's own start page, never to a page they were not given (the owner's dashboard).
+  const { user } = useCurrentUser();
+  const home = supervisorHome(user);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Queries & Mutations
@@ -220,7 +225,7 @@ export default function OtaUploadPage() {
       {/* Header */}
       <div className="flex items-center gap-4">
         <Link
-          href="/dashboard"
+          href={home}
           className="p-2.5 bg-white border border-[#E2E8F0] rounded-xl text-[#64748B] hover:text-[#1E293B] hover:shadow-sm transition-all"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -409,7 +414,7 @@ export default function OtaUploadPage() {
           <div className="flex items-center justify-end gap-4">
             <button
               type="button"
-              onClick={() => router.push('/dashboard')}
+              onClick={() => router.push(home)}
               className="px-8 py-3 bg-white border border-[#E2E8F0] rounded-xl text-sm font-bold text-[#64748B] hover:bg-[#F8FAFC] hover:shadow-sm transition-all shadow-sm"
             >
               {t('cancel')}

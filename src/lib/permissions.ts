@@ -25,6 +25,7 @@ export type PermissionKey =
   | 'support.view' | 'support.reply' | 'support.update' | 'support.delete'
   | 'downloads.view'
   | 'instructors.view' | 'instructors.create'
+  | 'app_updates.manage'
   | 'supervisors.manage';
 
 type UserLike = { attributes?: { permissions?: string[] | null; role?: string } } | null | undefined;
@@ -76,23 +77,32 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   ['/downloads', 'downloads.view'],
   // Only supervisors given it (the page itself limits them to their own permissions).
   ['/supervisors', 'supervisors.manage'],
+  ['/ota-upload', 'app_updates.manage'],
   // Profile settings only; every other settings page is for full admins.
   ['/settings/profile', ''],
 ];
 
 /** Pages a supervisor can never open (owner / full-admin tools). */
-const NEVER_FOR_SUPERVISORS = ['/settings', '/feature-control', '/ota-upload', '/supervisors'];
+const NEVER_FOR_SUPERVISORS = ['/settings', '/feature-control', '/supervisors'];
+
+/** The owner's pages: a full admin never opens them (a supervisor only when given the permission). */
+const OWNER_PAGES = ['/dashboard', '/reports', '/activity', '/supervisors', '/ota-upload'];
+
+const under = (pathname: string, prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`);
 
 export function canOpenPage(user: UserLike, pathname: string): boolean {
+  const role = user?.attributes?.role;
+  if (role === 'Admin' && !isSupervisor(user)) return !OWNER_PAGES.some((prefix) => under(pathname, prefix));
   if (!isSupervisor(user)) return true;
   const match = PAGE_PERMISSIONS.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (match) return match[1] === '' || can(user, match[1]);
   return !NEVER_FOR_SUPERVISORS.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-/** Where a supervisor lands: the first page they can open. */
+/** Where staff land when a page is not theirs: the owner's dashboard, else the first page they can open. */
 export function supervisorHome(user: UserLike): string {
-  const first = PAGE_PERMISSIONS.find(([prefix, permission]) => permission !== '' && can(user, permission) && prefix !== '/universities');
+  if (user?.attributes?.role === 'Super Admin') return '/dashboard';
+  const first = PAGE_PERMISSIONS.find(([prefix, permission]) => permission !== '' && can(user, permission) && canOpenPage(user, prefix) && prefix !== '/universities');
   return first?.[0] ?? '/settings/profile';
 }
 

@@ -197,7 +197,8 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
   items.push({ name: t('sidebar.deviceApprovals'), icon: Smartphone, path: '/device-requests', permission: 'devices.view' });
   items.push({ name: t('sidebar.downloads'), icon: Download, path: '/downloads', permission: 'downloads.view' });
   items.push({ name: t('sidebar.profileSettings'), icon: Settings, path: '/settings', permission: '-' });
-  items.push({ name: t('sidebar.otaUpload'), icon: Smartphone, path: '/ota-upload', permission: '-' });
+  // Every phone downloads what is uploaded here: the owner, or a supervisor given it.
+  items.push({ name: t('sidebar.otaUpload'), icon: Smartphone, path: '/ota-upload', ...(owner ? {} : { permission: 'app_updates.manage', supervisorsOnly: true }) });
 
   return items;
 

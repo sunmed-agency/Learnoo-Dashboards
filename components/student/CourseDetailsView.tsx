@@ -1048,7 +1048,11 @@ function ChapterRow({
         max: maxViews,
       })
       : t("viewsUnlimited");
-  const viewsExhausted = watchAccessState === "view_limit_reached";
+  // Also when the count says so: the server keeps the lesson open for the opening that used the
+  // last view, but from this list any opening is a new one.
+  const viewsExhausted =
+    watchAccessState === "view_limit_reached" ||
+    (watchAccessState === "available" && maxViews != null && maxViews > 0 && currentViews >= maxViews);
   // A video still being converted is worth telling the student about.
   // `not_published` is NOT handled here: a lesson scheduled for later is
   // filtered out of the list altogether rather than shown greyed out.

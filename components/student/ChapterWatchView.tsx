@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
+import { KeyRound as ViewsKeyIcon, Lock as ViewsLockIcon } from 'lucide-react';
+import { StudentCourseActivationModal } from '@/components/student/StudentCourseActivationModal';
 import {
   ArrowLeft,
   ChevronDown,
@@ -635,10 +637,16 @@ export default function ChapterWatchView({
   }, [chapter]);
 
   const accessDenied = watchAccessDenied || clientPlaybackBlocked;
+  // The views are used up: the closed player offers activating the lesson again with a code.
+  const [viewsLockedByMeter, setViewsLockedByMeter] = useState(false);
+  const [viewsActivationOpen, setViewsActivationOpen] = useState(false);
+  const viewsUsedUp = accessDenied && (viewsLockedByMeter || chapter?.attributes.watch_access_state === 'view_limit_reached');
 
   useEffect(() => {
     setClientPlaybackBlocked(false);
     setPlaybackBlockMessage(null);
+    setViewsLockedByMeter(false);
+    setViewsActivationOpen(false);
   }, [chapterId]);
 
   // Leaving a chapter invalidates the composer snapshot (the moment + frame
@@ -664,7 +672,8 @@ export default function ChapterWatchView({
     },
     onLocked: (reason, message) => {
       setClientPlaybackBlocked(true);
-      setPlaybackBlockMessage(reason === 'views' ? t('viewsUsedUp') : message ?? null);
+      setViewsLockedByMeter(reason === 'views');
+      setPlaybackBlockMessage(reason === 'views' ? null : message ?? null);
     },
   });
 
@@ -1321,7 +1330,39 @@ export default function ChapterWatchView({
             <div>
               <div className="flex flex-col">
                 <div ref={videoContainerRef} className="watch-dark overflow-hidden bg-black shadow-[0_18px_40px_-24px_rgba(10,16,51,0.6)] sm:rounded-2xl">
-                  {accessDenied ? (
+                  {viewsUsedUp ? (
+                    <div className="flex aspect-video flex-col items-center justify-center gap-3 bg-slate-950 px-6 text-center">
+                      <span className="flex size-14 items-center justify-center rounded-full bg-white/10 text-white">
+                        <ViewsLockIcon className="size-6" aria-hidden />
+                      </span>
+                      <p className="max-w-md text-base font-bold text-white sm:text-lg">{t('viewsUsedUp')}</p>
+                      <p className="max-w-md text-sm leading-6 text-slate-300">{t('viewsUsedUpHint')}</p>
+                      <div className="mt-2 flex flex-col items-stretch gap-2 sm:flex-row">
+                        <button
+                          type="button"
+                          onClick={() => setViewsActivationOpen(true)}
+                          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2137D6] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1C2EB8]"
+                        >
+                          <ViewsKeyIcon className="size-4" aria-hidden />
+                          {t('viewsUsedUpActivate')}
+                        </button>
+                        <Link
+                          href={backHref}
+                          className="inline-flex items-center justify-center rounded-xl border border-slate-600 bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+                        >
+                          {tDetails('watchBack')}
+                        </Link>
+                      </div>
+                      <StudentCourseActivationModal
+                        open={viewsActivationOpen}
+                        onClose={() => setViewsActivationOpen(false)}
+                        courseId={String(chapterIdForApi)}
+                        courseTitle={chapter?.attributes.title ?? ''}
+                        activationItemType="chapter"
+                        onActivated={() => { window.location.reload(); }}
+                      />
+                    </div>
+                  ) : accessDenied ? (
                     // Checked before videoIsProcessing/stableVideoSrc: a locked
                     // chapter's API response typically omits the video URL
                     // entirely, so without this ordering the messages below

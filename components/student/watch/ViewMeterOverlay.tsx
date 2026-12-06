@@ -36,19 +36,19 @@ function ChoiceDialog({ ar, title, body, warning, continueLabel, onContinue, onS
 }) {
   const tr = (a: string, e: string) => (ar ? a : e);
   const primary = 'bg-[#2137D6] text-white hover:bg-[#1C2EB8]';
-  const secondary = 'border-2 border-amber-500 bg-white text-amber-900 hover:bg-amber-50';
+  const secondary = 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-50';
 
   return (
-    <div dir={ar ? 'rtl' : 'ltr'} className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4" {...keepFromPlayer}>
-      <div role="dialog" aria-modal="true" aria-labelledby="view-choice-title" className="w-full max-w-sm rounded-2xl border-2 border-amber-400 bg-white p-5 text-start shadow-2xl">
-        <h3 id="view-choice-title" className="text-[17px] font-extrabold leading-6 text-[#0F172A]">{title}</h3>
-        {body && <p className="mt-1.5 text-[14px] font-medium text-[#1E293B]">{body}</p>}
-        {warning && <p className="mt-3 rounded-xl border border-amber-400 bg-amber-100 p-3 text-[14px] font-semibold leading-6 text-amber-950">{warning}</p>}
+    <div dir={ar ? 'rtl' : 'ltr'} className="pointer-events-auto absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4" {...keepFromPlayer}>
+      <div role="dialog" aria-modal="true" aria-labelledby="view-choice-title" className="w-full max-w-sm rounded-2xl bg-white p-5 text-start shadow-xl">
+        <h3 id="view-choice-title" className="text-[15px] font-bold text-[#0F172A]">{title}</h3>
+        {body && <p className="mt-1 text-[13px] text-[#475569]">{body}</p>}
+        {warning && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-[12px] leading-5 text-amber-800">{warning}</p>}
         <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
-          <button type="button" onClick={onContinue} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-[14px] font-bold ${startOverFirst ? secondary : primary}`}>
+          <button type="button" onClick={onContinue} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold ${startOverFirst ? secondary : primary}`}>
             <PlayCircle className="h-4 w-4" aria-hidden />{continueLabel}
           </button>
-          <button type="button" onClick={onStartOver} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-[14px] font-bold ${startOverFirst ? primary : 'border-2 border-[#475569] bg-white text-[#0F172A] hover:bg-[#F1F5F9]'}`}>
+          <button type="button" onClick={onStartOver} className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-[13px] font-semibold ${startOverFirst ? primary : 'border border-[#E2E8F0] text-[#334155] hover:bg-[#F8FAFC]'}`}>
             <RotateCcw className="h-4 w-4" aria-hidden />{tr('ابدأ من الأول', 'Start over')}
           </button>
         </div>

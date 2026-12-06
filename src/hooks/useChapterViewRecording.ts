@@ -15,6 +15,12 @@ export type UseChapterViewRecordingArgs = {
   enabled: boolean;
   /** Called when the server refuses the watching (e.g. the views are used up for a new opening). */
   onViewRecordError: (message: string) => void;
+  /**
+   * The server refuses this opening, so the lesson closes: 'views' when the views are used up
+   * (the opening that used the last one is never refused; it plays to the end), 'refused' for
+   * anything else, with the server's message.
+   */
+  onLocked?: (reason: 'views' | 'refused', message?: string) => void;
 };
 
 /** What the player shows the student about this opening's view. */
@@ -65,6 +71,13 @@ export function playedStep(previous: number | null, current: number): number {
   return delta > 0 && delta <= MAX_PLAY_STEP_SECONDS ? delta : 0;
 }
 
+/** What the server says before playing: no view is left for a new opening of the lesson. */
+export function viewsUsedUp(state: { watch_access_state?: string; views?: { limit: number; remaining: number | null } }): boolean {
+  if (state.watch_access_state === 'view_limit_reached') return true;
+  const views = state.views;
+  return Boolean(views && views.limit > 0 && views.remaining !== null && views.remaining <= 0);
+}
+
 function newSessionId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
@@ -88,10 +101,13 @@ export function useChapterViewRecording({
   videoSrc,
   enabled,
   onViewRecordError,
+  onLocked,
 }: UseChapterViewRecordingArgs): WatchMeter & WatchMeterActions {
   const router = useRouter();
   const onErrorRef = useRef(onViewRecordError);
   onErrorRef.current = onViewRecordError;
+  const onLockedRef = useRef(onLocked);
+  onLockedRef.current = onLocked;
   const [meter, setMeter] = useState<WatchMeter>(EMPTY_METER);
 
   // Before playing: views left, where the view counts, where the student stopped.
@@ -102,6 +118,8 @@ export function useChapterViewRecording({
     api.chapters.watchState(chapterId)
       .then((s) => {
         if (!active) return;
+        // A new opening with no view left: closed before anything plays.
+        if (s.tracked && viewsUsedUp(s)) { onLockedRef.current?.('views'); return; }
         setMeter((m) => ({
           ...m, ready: true, tracked: s.tracked, threshold: s.threshold_seconds, percent: s.percent,
           remaining: s.views?.remaining ?? null, limit: s.views?.limit ?? 0, resumeSeconds: s.resume_seconds ?? 0,
@@ -167,7 +185,9 @@ export function useChapterViewRecording({
             // A new opening after the views were used up (or access lost): stop playing.
             stopped = true;
             el?.pause();
-            onErrorRef.current(err.message || 'You cannot watch this lesson.');
+            const message = err.message || 'You cannot watch this lesson.';
+            if (onLockedRef.current) onLockedRef.current(/maximum number of views/i.test(message) ? 'views' : 'refused', message);
+            else onErrorRef.current(message);
           } else if (el) {
             // Network or server trouble: keep the seconds for the next heartbeat.
             pending += watched;
@@ -205,7 +225,8 @@ export function useChapterViewRecording({
       };
       const resetClock = () => { lastTime = el ? el.currentTime : null; };
       // While waiting for the choice the video stays stopped (keyboard / controls included).
-      const onPlay = () => { if (holding) el?.pause(); };
+      // Refused by the server: it stays stopped too.
+      const onPlay = () => { if (holding || stopped) el?.pause(); };
 
       actionsRef.current = {
         continueAndCount: () => {

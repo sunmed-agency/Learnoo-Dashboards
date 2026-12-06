@@ -662,6 +662,10 @@ export default function ChapterWatchView({
     onViewRecordError: (msg) => {
       toast.error(msg, { id: 'view-record-error' });
     },
+    onLocked: (reason, message) => {
+      setClientPlaybackBlocked(true);
+      setPlaybackBlockMessage(reason === 'views' ? t('viewsUsedUp') : message ?? null);
+    },
   });
 
   // Keep PDF closed by default; reset when chapter changes

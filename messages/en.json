@@ -1269,6 +1269,8 @@
       "cancel": "Cancel",
       "postReply": "Post Reply",
       "watchAccessDenied": "You can't watch this chapter.",
+
+      "viewsUsedUp": "You have used all your views of this lesson. Contact support if you need more.",
       "watchAccessDeniedHint": "Activate your course or chapter from the course page. If you opened this link directly, go back and open the chapter there so your access can update.",
       "videoProcessing": "This video is being prepared. Please return shortly.",
       "hlsPlaybackError": "The video stream could not be played. Check your connection and try again.",

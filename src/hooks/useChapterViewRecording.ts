@@ -162,11 +162,14 @@ export function useChapterViewRecording({
         if (el) pending -= watched;
         const threshold = thresholdRef.current;
         const raw = Math.max(0, Math.floor(el?.currentTime ?? 0));
-        const position = holding && threshold > 0 ? Math.min(raw, threshold - 1) : raw;
+        // Until the student agrees, the point is not reached, wherever the player is: a seek past
+        // it used to reach the server (on the pause a seek causes) before the question showed.
+        const mayCount = !el || agreed || sessionCounted;
+        const position = !mayCount && threshold > 0 ? Math.min(raw, threshold - 1) : raw;
         const duration = el && Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : undefined;
         inFlight = true;
         try {
-          const result = await api.chapters.watchHeartbeat(chapterId, { session_id: sessionId, watched, position, duration }, keepalive);
+          const result = await api.chapters.watchHeartbeat(chapterId, { session_id: sessionId, watched, position, duration, agreed: mayCount }, keepalive);
           if (result?.tracked && !keepalive) {
             sessionCounted = Boolean(result.session_counted);
             setMeter((m) => ({

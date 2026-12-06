@@ -677,7 +677,7 @@ export const chaptersApi = {
    * Watch-time heartbeat (POST /v1/chapter/:id/watch): video seconds played since the last one
    * (seeks excluded) + where the player is. The server counts the view from these.
    */
-  watchHeartbeat: (id: number, body: { session_id: string; watched: number; position: number; duration?: number }, keepalive = false) =>
+  watchHeartbeat: (id: number, body: { session_id: string; watched: number; position: number; duration?: number; agreed?: boolean }, keepalive = false) =>
     post<WatchHeartbeatResult>(`/v1/chapter/${id}/watch`, body, true, true, { keepalive }),
   /** Before playing: views left, the point (seconds) where the view counts, and where the student stopped. */
   watchState: (id: number) => get<WatchState>(`/v1/chapter/${id}/watch-state`),

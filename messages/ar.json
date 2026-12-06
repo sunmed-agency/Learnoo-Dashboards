@@ -764,6 +764,7 @@
         "continue": "متابعة",
         "activationRequired": "تحتاج هذه المحاضرة إلى التفعيل.",
         "viewLimitReached": "لقد وصلت إلى الحد الأقصى لمشاهدات هذه المحاضرة.",
+        "activateLesson": "تفعيل الدرس",
         "notPublished": "هذا الدرس غير متاح بعد.",
         "videoPreparing": "يتم تجهيز هذا الفيديو.",
         "fallbackCourse": "الخوارزميات المتقدمة",

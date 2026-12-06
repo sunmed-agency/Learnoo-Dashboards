@@ -719,6 +719,7 @@
         "continue": "Continue",
         "activationRequired": "Activation is required for this lesson.",
         "viewLimitReached": "You have reached this lesson's view limit.",
+        "activateLesson": "Activate lesson",
         "notPublished": "This lesson is not available yet.",
         "videoPreparing": "This video is being prepared.",
         "fallbackCourse": "Advanced Sorting Algorithms",

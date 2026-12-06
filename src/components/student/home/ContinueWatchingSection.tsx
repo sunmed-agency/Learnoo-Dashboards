@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Lock, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, KeyRound, Lock, Play } from "lucide-react";
+import { StudentCourseActivationModal } from "@/components/student/StudentCourseActivationModal";
 import { useLocale, useTranslations } from "next-intl";
 import { IUserProgress } from "@/src/interfaces/progress.interface";
 import { isChapterHiddenFromStudent } from "@/src/lib/student-chapter-access";
@@ -158,6 +159,8 @@ export default function ContinueWatchingSection({
 
   // ---- Row of several lessons: moves on its own, the card in the middle is bigger.
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  // A closed lesson (no activation yet, or its views used up) can be activated from its card.
+  const [activation, setActivation] = useState<{ id: string; title: string } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   /** True for a moment while the row hops between copies, so the size change is not animated. */
   const [noAnim, setNoAnim] = useState(false);
@@ -427,6 +430,10 @@ export default function ContinueWatchingSection({
       Boolean(videoSrc) &&
       chapterProgressId != null;
     const watchHref = canContinue ? `/${locale}/student/courses/watch/${chapterProgressId}` : null;
+    const canActivate =
+      chapterProgressId != null &&
+      (lastChapter.watch_access_state === "activation_required" ||
+        lastChapter.watch_access_state === "view_limit_reached");
     const unavailableMessage =
       lastChapter.watch_access_state === "activation_required"
         ? t("activationRequired")
@@ -505,6 +512,22 @@ export default function ContinueWatchingSection({
               <Play size={15} />
               {t("continue")}
             </Link>
+          ) : canActivate ? (
+            <>
+              <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-600">
+                <Lock size={14} className="mt-0.5 shrink-0" aria-hidden />
+                {unavailableMessage}
+              </p>
+              <button
+                type="button"
+                tabIndex={linkTabIndex}
+                onClick={() => setActivation({ id: String(chapterProgressId), title: lastChapter.title ?? "" })}
+                className={`mt-2 inline-flex h-11 min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-white transition hover:opacity-90 ${wide ? "sm:w-auto" : ""}`}
+              >
+                <KeyRound size={15} aria-hidden />
+                {t("activateLesson")}
+              </button>
+            </>
           ) : (
             <span
               className={`mt-3 inline-flex h-11 min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-slate-100 px-4 text-sm font-medium text-slate-600 ${wide ? "sm:w-auto" : ""}`}
@@ -652,6 +675,14 @@ export default function ContinueWatchingSection({
             })}
         </div>
       )}
+      <StudentCourseActivationModal
+        open={activation !== null}
+        onClose={() => setActivation(null)}
+        courseId={activation?.id ?? ""}
+        courseTitle={activation?.title ?? ""}
+        activationItemType="chapter"
+        onActivated={() => { window.location.reload(); }}
+      />
     </section>
   );
 }

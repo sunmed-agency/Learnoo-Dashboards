@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Lock, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, Play } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { IUserProgress } from "@/src/interfaces/progress.interface";
 import { isChapterHiddenFromStudent } from "@/src/lib/student-chapter-access";
 import type { Chapter } from "@/src/types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import { getCourseById } from "@/src/services/student/course.service";
 import { ICourse } from "@/src/interfaces/courses.interface";
 
@@ -37,6 +43,62 @@ const formatSeconds = (seconds = 0) => {
 /** Shown when neither the lesson nor the course has an image (inline: src/ is not scanned by Tailwind). */
 const COVER_FALLBACK =
   "radial-gradient(ellipse 70% 90% at 85% 10%, #3550F0 0%, transparent 60%), radial-gradient(ellipse 55% 70% at 5% 100%, rgba(232,118,106,0.55) 0%, transparent 60%), linear-gradient(135deg, #0A1033 0%, #141C66 55%, #1F33C4 100%)";
+
+/** The row moves to the next lesson on its own this often. */
+const AUTO_ADVANCE_MS = 4000;
+/** After the student moves the row by hand, it waits this long before moving on its own again. */
+const RESUME_AFTER_MS = 5000;
+/** How long one move to the next card takes. */
+const SLIDE_MS = 520;
+/** A mouse press only becomes a drag after the pointer travels this far, so plain clicks still work. */
+const DRAG_THRESHOLD_PX = 6;
+/** A short drag (less than half a card) still moves one card when it is longer than this. */
+const DRAG_FLICK_PX = 40;
+const SNAP_TYPE = "x mandatory";
+
+const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const centerX = (node: Element) => {
+  const r = node.getBoundingClientRect();
+  return r.left + r.width / 2;
+};
+
+/** Index of the card closest to the middle of the row. */
+const nearestCard = (el: HTMLElement) => {
+  const mid = centerX(el);
+  let best = 0;
+  let bestDist = Infinity;
+  Array.from(el.children).forEach((child, i) => {
+    const d = Math.abs(centerX(child) - mid);
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  return best;
+};
+
+/** How far the row has to scroll for card `index` to sit in the middle (null when there is no such card). */
+const offsetToCenter = (el: HTMLElement, index: number) => {
+  const card = el.children[index];
+  return card ? centerX(card) - centerX(el) : null;
+};
+
+/**
+ * When the row has drifted into an outer copy of the lessons, shifts it by whole copies so the
+ * same lesson of the middle copy takes its place. The cards are identical, so nothing visibly
+ * moves. Returns the new middle card, or null when the row already was on the middle copy.
+ */
+const hopIntoMiddleCopy = (el: HTMLElement, loopStart: number, loopCount: number) => {
+  const index = nearestCard(el);
+  if (index >= loopStart && index < loopStart + loopCount) return null;
+  const same = loopStart + ((((index - loopStart) % loopCount) + loopCount) % loopCount);
+  const from = el.children[index];
+  const to = el.children[same];
+  if (!from || !to) return null;
+  el.scrollLeft += centerX(to) - centerX(from);
+  return same;
+};
 
 export default function ContinueWatchingSection({
   progress,
@@ -99,51 +161,99 @@ export default function ContinueWatchingSection({
   const [activeIndex, setActiveIndex] = useState(0);
   /** True for a moment while the row hops between copies, so the size change is not animated. */
   const [noAnim, setNoAnim] = useState(false);
-  const pausedRef = useRef(false);
-  const resumeTimerRef = useRef<number | null>(null);
+  /** requestAnimationFrame id of the running slide (0 = the row is not sliding). */
+  const tweenRef = useRef(0);
+  const hoverRef = useRef(false);
+  const focusRef = useRef(false);
+  const touchRef = useRef(false);
+  /** The row does not move on its own before this time (performance.now()). */
+  const holdUntilRef = useRef(0);
+  /** A mouse drag ends with a click on whatever is under the pointer; that one click is ignored. */
+  const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef(0);
+  const dragRef = useRef({ active: false, moved: false, pointerId: -1, startX: 0, lastX: 0, startIndex: 0 });
   const isRow = list.length > 1;
+  const isRtl = locale === "ar";
 
-  // Endless loop: the lessons are rendered three times in a row (A A A). The row starts on the
-  // middle copy and only ever moves forward; whenever it drifts into the first or last copy it
-  // jumps (instantly, invisibly) to the same card in the middle copy, so the first lesson always
-  // follows the last one and there is never an empty space at either end.
+  // Endless loop: the lessons are rendered several times in a row (A A A). The row starts on the
+  // middle copy; whenever it drifts into another copy it jumps (instantly, invisibly) to the same
+  // card in the middle copy, so the first lesson always follows the last one and there is never
+  // an empty space at either end. Two lessons alone are too narrow for a wide screen, so they
+  // get five copies instead of three.
   const loopCount = list.length;
+  const copies = loopCount >= 3 ? 3 : 5;
+  const middleCopy = Math.floor(copies / 2);
+  const loopStart = middleCopy * loopCount;
 
-  const cardNearestMiddle = (el: HTMLElement) => {
-    const box = el.getBoundingClientRect();
-    const mid = box.left + box.width / 2;
-    let best = 0;
-    let bestDist = Infinity;
-    Array.from(el.children).forEach((child, i) => {
-      const r = child.getBoundingClientRect();
-      const d = Math.abs(r.left + r.width / 2 - mid);
-      if (d < bestDist) {
-        bestDist = d;
-        best = i;
+  const holdAutoplay = useCallback((ms: number = RESUME_AFTER_MS) => {
+    holdUntilRef.current = performance.now() + ms;
+  }, []);
+
+  /** Stops a running slide (the student took over) and gives the row its snapping back. */
+  const stopSlide = useCallback(() => {
+    if (tweenRef.current) cancelAnimationFrame(tweenRef.current);
+    tweenRef.current = 0;
+    const el = scrollerRef.current;
+    if (el) el.style.scrollSnapType = SNAP_TYPE;
+  }, []);
+
+  const hopToMiddle = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const same = hopIntoMiddleCopy(el, loopStart, loopCount);
+    if (same == null) return;
+    setNoAnim(true);
+    setActiveIndex(same);
+    requestAnimationFrame(() => requestAnimationFrame(() => setNoAnim(false)));
+  }, [loopStart, loopCount]);
+
+  /**
+   * Brings the card `offset` places after the middle one to the middle (0 = settle on the nearest,
+   * 1 = next, -1 = previous). The slide is animated here, frame by frame, with snapping switched
+   * off meanwhile, so it does not depend on the smooth scrolling of the browser.
+   */
+  const moveBy = useCallback(
+    (offset: number) => {
+      const el = scrollerRef.current;
+      if (!el) return;
+      if (tweenRef.current) cancelAnimationFrame(tweenRef.current);
+      tweenRef.current = 0;
+      el.style.scrollSnapType = "none";
+      hopToMiddle();
+      const delta = offsetToCenter(el, nearestCard(el) + offset);
+      if (delta == null || Math.abs(delta) < 1 || prefersReducedMotion()) {
+        if (delta != null) el.scrollLeft += delta;
+        el.style.scrollSnapType = SNAP_TYPE;
+        return;
       }
-    });
-    return { index: best, mid };
-  };
-
-  /** Puts card `index` in the middle of the row. */
-  const centerCard = (el: HTMLElement, index: number, smooth: boolean) => {
-    const card = el.children[index] as HTMLElement | undefined;
-    if (!card) return;
-    const box = el.getBoundingClientRect();
-    const r = card.getBoundingClientRect();
-    el.scrollBy({ left: r.left + r.width / 2 - (box.left + box.width / 2), behavior: smooth ? "smooth" : "instant" });
-  };
+      const from = el.scrollLeft;
+      const startedAt = performance.now();
+      const frame = (now: number) => {
+        const progress = Math.min(1, Math.max(0, now - startedAt) / SLIDE_MS);
+        el.scrollLeft = from + delta * (1 - Math.pow(1 - progress, 3));
+        if (progress < 1) {
+          tweenRef.current = requestAnimationFrame(frame);
+        } else {
+          tweenRef.current = 0;
+          el.style.scrollSnapType = SNAP_TYPE;
+        }
+      };
+      tweenRef.current = requestAnimationFrame(frame);
+    },
+    [hopToMiddle],
+  );
 
   // Start on the first lesson of the middle copy.
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el || !isRow) return;
     const frame = requestAnimationFrame(() => {
-      centerCard(el, loopCount, false);
-      setActiveIndex(loopCount);
+      const delta = offsetToCenter(el, loopStart);
+      if (delta != null) el.scrollLeft += delta;
+      setActiveIndex(loopStart);
     });
     return () => cancelAnimationFrame(frame);
-  }, [isRow, loopCount]);
+  }, [isRow, loopStart]);
 
   // Track the middle card; once the row settles in an outer copy, hop back to the middle copy.
   useEffect(() => {
@@ -153,22 +263,16 @@ export default function ContinueWatchingSection({
     let settleTimer = 0;
     const measure = () => {
       frame = 0;
-      setActiveIndex(cardNearestMiddle(el).index);
-    };
-    const settle = () => {
-      const { index } = cardNearestMiddle(el);
-      if (index < loopCount || index >= loopCount * 2) {
-        const same = loopCount + (index % loopCount);
-        setNoAnim(true);
-        centerCard(el, same, false);
-        setActiveIndex(same);
-        requestAnimationFrame(() => requestAnimationFrame(() => setNoAnim(false)));
-      }
+      // A mouse drag can go on for as long as the student likes, so it hops while it moves.
+      if (dragRef.current.active && dragRef.current.moved) hopToMiddle();
+      setActiveIndex(nearestCard(el));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(measure);
       window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(settle, 160);
+      settleTimer = window.setTimeout(() => {
+        if (!tweenRef.current && !dragRef.current.moved) hopToMiddle();
+      }, 160);
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
@@ -178,42 +282,132 @@ export default function ContinueWatchingSection({
       if (frame) cancelAnimationFrame(frame);
       window.clearTimeout(settleTimer);
     };
-  }, [isRow, loopCount]);
+  }, [isRow, hopToMiddle]);
 
-  // Every 3.5s the next card comes to the middle, always in the same direction.
-  // Stops while the student hovers / touches the row, and for reduced-motion users.
+  // The next card comes to the middle every few seconds, always in the same direction.
+  // It waits while the pointer is over the row, while the student drags / touches / tabs through
+  // it, while the tab is hidden, and it never runs for students who asked for reduced motion.
   useEffect(() => {
-    const el = scrollerRef.current;
-    if (!el || !isRow) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      if (pausedRef.current || document.hidden) return;
-      const { index } = cardNearestMiddle(el);
-      centerCard(el, index + 1, true);
-    }, 3500);
-    return () => window.clearInterval(id);
-  }, [isRow, loopCount]);
+    if (!isRow) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let id = 0;
+    const tick = () => {
+      if (
+        document.hidden ||
+        hoverRef.current ||
+        focusRef.current ||
+        touchRef.current ||
+        dragRef.current.active ||
+        tweenRef.current ||
+        performance.now() < holdUntilRef.current
+      )
+        return;
+      moveBy(1);
+    };
+    const restart = () => {
+      window.clearInterval(id);
+      id = reduced.matches ? 0 : window.setInterval(tick, AUTO_ADVANCE_MS);
+    };
+    restart();
+    reduced.addEventListener("change", restart);
+    return () => {
+      window.clearInterval(id);
+      reduced.removeEventListener("change", restart);
+    };
+  }, [isRow, moveBy]);
 
-  const pauseRow = () => {
-    pausedRef.current = true;
-    if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
-  };
-  const resumeRowSoon = (ms = 4000) => {
-    if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
-    resumeTimerRef.current = window.setTimeout(() => {
-      pausedRef.current = false;
-    }, ms);
-  };
   useEffect(
     () => () => {
-      if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
+      if (tweenRef.current) cancelAnimationFrame(tweenRef.current);
+      window.clearTimeout(suppressTimerRef.current);
     },
     [],
   );
 
+  /** Arrow buttons and keyboard arrows. */
+  const step = (offset: number) => {
+    holdAutoplay();
+    moveBy(offset);
+  };
+
+  // ---- Dragging the row with the mouse (touch screens and trackpads scroll it natively).
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    stopSlide();
+    dragRef.current = {
+      active: true,
+      moved: false,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      lastX: e.clientX,
+      startIndex: nearestCard(e.currentTarget),
+    };
+  };
+
+  const finishDrag = (el: HTMLDivElement, clientX: number) => {
+    const drag = dragRef.current;
+    if (!drag.active) return;
+    drag.active = false;
+    if (!drag.moved) return;
+    drag.moved = false;
+    el.style.cursor = "grab";
+    if (el.hasPointerCapture(drag.pointerId)) el.releasePointerCapture(drag.pointerId);
+    suppressClickRef.current = true;
+    window.clearTimeout(suppressTimerRef.current);
+    suppressTimerRef.current = window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 300);
+    holdAutoplay();
+    // Settle on the nearest card; a short drag that did not reach the next card still moves one.
+    const travelled = clientX - drag.startX;
+    const sameCard = (nearestCard(el) - drag.startIndex) % loopCount === 0;
+    const towardsNext = travelled > 0 === isRtl;
+    moveBy(sameCard && Math.abs(travelled) > DRAG_FLICK_PX ? (towardsNext ? 1 : -1) : 0);
+  };
+
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag.active || e.pointerId !== drag.pointerId) return;
+    const el = e.currentTarget;
+    if ((e.buttons & 1) === 0) {
+      // The button was released somewhere the row did not see.
+      finishDrag(el, e.clientX);
+      return;
+    }
+    if (!drag.moved) {
+      if (Math.abs(e.clientX - drag.startX) < DRAG_THRESHOLD_PX) return;
+      drag.moved = true;
+      el.setPointerCapture(drag.pointerId);
+      el.style.scrollSnapType = "none";
+      el.style.cursor = "grabbing";
+    }
+    el.scrollLeft -= e.clientX - drag.lastX;
+    drag.lastX = e.clientX;
+  };
+
+  const onPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerId === dragRef.current.pointerId) finishDrag(e.currentTarget, e.clientX);
+  };
+
+  const onClickCapture = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!suppressClickRef.current) return;
+    suppressClickRef.current = false;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    // The left arrow always brings the card on the left: the next one in Arabic, the previous one in English.
+    step((e.key === "ArrowLeft") === isRtl ? 1 : -1);
+  };
+
   if (!list.length) return null;
 
-  const renderCard = (entry: IUserProgress, wide: boolean) => {
+  /** `clone` marks the repeated copies of the row: they stay out of the keyboard tab order. */
+  const renderCard = (entry: IUserProgress, wide: boolean, clone = false) => {
+    const linkTabIndex = clone ? -1 : undefined;
     const lastChapter = entry.attributes.chapter.data.attributes;
     const chapterProgressId = entry.attributes.chapter.data.id;
     const course = courseById[String(lastChapter.course_id)] ?? null;
@@ -255,7 +449,7 @@ export default function ContinueWatchingSection({
             {watchHref ? (
               coverSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element -- remote API URLs
-                <img src={coverSrc} alt={lastChapter.title || ""} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={coverSrc} alt={lastChapter.title || ""} loading="lazy" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
               ) : (
                 <div className="absolute inset-0" style={{ background: COVER_FALLBACK }} aria-hidden />
               )
@@ -275,7 +469,7 @@ export default function ContinueWatchingSection({
             {watchHref ? (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="flex size-14 min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/90 p-3 shadow-lg transition duration-300 active:scale-95 sm:hover:scale-105">
-                  <Link href={watchHref} className="flex items-center justify-center" aria-label={t("continue")}>
+                  <Link href={watchHref} tabIndex={linkTabIndex} draggable={false} className="flex items-center justify-center" aria-label={t("continue")}>
                     <Play size={24} fill="currentColor" className="ms-0.5 text-[var(--primary)] rtl:ms-0 rtl:me-0.5" />
                   </Link>
                 </div>
@@ -304,6 +498,8 @@ export default function ContinueWatchingSection({
           {watchHref ? (
             <Link
               href={watchHref}
+              tabIndex={linkTabIndex}
+              draggable={false}
               className={`mt-3 inline-flex h-11 min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--primary)] px-4 text-sm font-medium text-white transition hover:opacity-90 ${wide ? "sm:w-auto" : ""}`}
             >
               <Play size={15} />
@@ -322,53 +518,138 @@ export default function ContinueWatchingSection({
     );
   };
 
+  const arrowStyle: CSSProperties = {
+    width: 40,
+    height: 40,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    border: "1px solid var(--border-color)",
+    background: "#fff",
+    color: "var(--text-dark)",
+    cursor: "pointer",
+  };
+
   return (
     <section className="rounded-2xl border border-[var(--border-color)] bg-white px-4 py-4 shadow-sm sm:px-6 sm:py-4">
-      <h2 className="mb-4 text-lg font-bold text-[var(--text-dark)]">{t("title")}</h2>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-[var(--text-dark)]">{t("title")}</h2>
+        {isRow ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label={t("previous")}
+              title={t("previous")}
+              className="transition hover:bg-gray-50 active:scale-95"
+              style={arrowStyle}
+            >
+              {isRtl ? <ChevronRight size={20} aria-hidden /> : <ChevronLeft size={20} aria-hidden />}
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label={t("next")}
+              title={t("next")}
+              className="transition hover:bg-gray-50 active:scale-95"
+              style={arrowStyle}
+            >
+              {isRtl ? <ChevronLeft size={20} aria-hidden /> : <ChevronRight size={20} aria-hidden />}
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       {list.length === 1 ? (
         renderCard(list[0], true)
       ) : (
-        // Several lessons: an endless row that moves on its own in one direction (swipe on phones), no visible bar.
-        // The card in the middle grows; the others go back to normal size.
+        // Several lessons: an endless row that moves on its own in one direction, no visible bar.
+        // It can be dragged with the mouse, swiped on phones, scrolled with a trackpad and moved
+        // with the arrow buttons or the keyboard arrows. The card in the middle grows.
         <div
           ref={scrollerRef}
+          role="group"
+          aria-roledescription="carousel"
+          aria-label={t("title")}
+          tabIndex={0}
           className="flex gap-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{
-            scrollSnapType: "x mandatory",
+            scrollSnapType: SNAP_TYPE,
             WebkitOverflowScrolling: "touch",
             paddingTop: 14,
             paddingBottom: 18,
+            cursor: "grab",
+            userSelect: "none",
+            WebkitUserSelect: "none",
           }}
-          onMouseEnter={pauseRow}
-          onMouseLeave={() => resumeRowSoon(1500)}
-          onTouchStart={pauseRow}
-          onTouchEnd={() => resumeRowSoon()}
-          onFocusCapture={pauseRow}
-          onBlurCapture={() => resumeRowSoon()}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") hoverRef.current = true;
+          }}
+          onPointerLeave={() => {
+            hoverRef.current = false;
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onLostPointerCapture={onPointerEnd}
+          onClickCapture={onClickCapture}
+          onDragStart={(e) => e.preventDefault()}
+          onWheel={() => {
+            stopSlide();
+            holdAutoplay();
+          }}
+          onTouchStart={() => {
+            touchRef.current = true;
+            stopSlide();
+          }}
+          onTouchEnd={() => {
+            touchRef.current = false;
+            holdAutoplay();
+          }}
+          onTouchCancel={() => {
+            touchRef.current = false;
+            holdAutoplay();
+          }}
+          onFocusCapture={(e) => {
+            // Only keyboard focus holds the row; a mouse click on a card must not freeze it.
+            if (e.target instanceof HTMLElement && e.target.matches(":focus-visible")) focusRef.current = true;
+          }}
+          onBlurCapture={(e) => {
+            if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget)) {
+              focusRef.current = false;
+              holdAutoplay();
+            }
+          }}
+          onKeyDown={onKeyDown}
         >
-          {[0, 1, 2].flatMap((copy) => list.map((entry, j) => ({ copy, entry, i: copy * loopCount + j }))).map(({ copy, entry, i }) => {
-            const active = i === activeIndex;
-            return (
-              <div
-                key={`${copy}-${entry.id ?? entry.attributes.chapter.data.id}`}
-                className="shrink-0"
-                style={{
-                  width: "min(78vw, 300px)",
-                  scrollSnapAlign: "center",
-                  transform: active ? "scale(1.06)" : "scale(0.92)",
-                  opacity: active ? 1 : 0.75,
-                  transition: noAnim ? "none" : "transform 450ms cubic-bezier(.2,.8,.2,1), opacity 450ms ease, box-shadow 450ms ease",
-                  borderRadius: 12,
-                  boxShadow: active ? "0 18px 36px -20px rgba(45,70,232,0.55)" : "none",
-                  position: "relative",
-                  zIndex: active ? 1 : 0,
-                }}
-              >
-                {renderCard(entry, false)}
-              </div>
-            );
-          })}
+          {Array.from({ length: copies }, (_, copy) => copy)
+            .flatMap((copy) => list.map((entry, j) => ({ copy, entry, i: copy * loopCount + j })))
+            .map(({ copy, entry, i }) => {
+              const active = i === activeIndex;
+              const clone = copy !== middleCopy;
+              return (
+                <div
+                  key={`${copy}-${entry.id ?? entry.attributes.chapter.data.id}`}
+                  className="shrink-0"
+                  aria-hidden={clone || undefined}
+                  style={{
+                    width: "min(78vw, 300px)",
+                    scrollSnapAlign: "center",
+                    transform: active ? "scale(1.06)" : "scale(0.92)",
+                    opacity: active ? 1 : 0.75,
+                    transition: noAnim ? "none" : "transform 450ms cubic-bezier(.2,.8,.2,1), opacity 450ms ease, box-shadow 450ms ease",
+                    borderRadius: 12,
+                    boxShadow: active ? "0 18px 36px -20px rgba(45,70,232,0.55)" : "none",
+                    position: "relative",
+                    zIndex: active ? 1 : 0,
+                  }}
+                >
+                  {renderCard(entry, false, clone)}
+                </div>
+              );
+            })}
         </div>
       )}
     </section>

@@ -196,7 +196,6 @@
       "noAccount": "Don't have an account?",
       "createAccount": "Create account",
       "adminLink": "Admin or Instructor? Sign in with password",
-      "forgotPassword": "Forgot password?",
       "registeredSuccess": "Account created successfully. Sign in with your phone number.",
       "sendDeviceRequest": "Send the administrator a request to use this device",
       "sendingDeviceRequest": "Sending request...",
@@ -273,14 +272,10 @@
       "parentRole": "Parent",
       "email": "Email Address",
       "phone": "Phone",
-      "password": "Password",
-      "confirmPassword": "Confirm Password",
       "firstNamePlaceholder": "Jane",
       "lastNamePlaceholder": "Doe",
       "emailPlaceholder": "you@example.com",
       "phonePlaceholder": "1200000000",
-      "passwordPlaceholder": "Create a strong password",
-      "confirmPasswordPlaceholder": "Confirm your password",
       "submit": "Create Account",
       "creatingAccount": "Creating account…",
       "haveAccount": "Already have an account?",
@@ -368,7 +363,6 @@
       },
       "errors": {
         "missingFields": "Please fill in all fields",
-        "passwordMismatch": "Passwords do not match",
         "noToken": "No token received from server",
         "noPermission": "You do not have permission to access this platform",
         "registerFailed": "Registration failed. Please try again.",
@@ -719,6 +713,8 @@
       },
       "continueWatching": {
         "title": "Continue Watching",
+        "previous": "Previous lesson",
+        "next": "Next lesson",
         "viewAll": "View All",
         "continue": "Continue",
         "activationRequired": "Activation is required for this lesson.",
@@ -3523,13 +3519,6 @@
     "description": "Manage your app preferences and account settings",
     "save": "Save",
     "cancel": "Cancel",
-    "passwordMismatch": "Passwords do not match",
-    "passwordChanged": "Password changed successfully",
-    "errors": {
-      "passwordMin": "Password must be at least 8 characters",
-      "confirmRequired": "Please confirm your password",
-      "passwordMismatch": "Passwords do not match"
-    },
     "preferences": {
       "title": "Preferences",
       "notifications": {
@@ -3548,12 +3537,6 @@
     },
     "account": {
       "title": "Account",
-      "changePassword": {
-        "title": "Change Password",
-        "description": "Update your password",
-        "newPassword": "New Password",
-        "confirmPassword": "Confirm Password"
-      },
       "language": {
         "title": "Language"
       }

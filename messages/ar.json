@@ -241,7 +241,6 @@
       "noAccount": "ليس لديك حساب؟",
       "createAccount": "إنشاء حساب",
       "adminLink": "مدير أو معلم؟ سجل الدخول بكلمة المرور",
-      "forgotPassword": "نسيت كلمة المرور؟",
       "registeredSuccess": "تم إنشاء الحساب بنجاح. سجّل الدخول برقم هاتفك.",
       "sendDeviceRequest": "إرسال طلب للإدارة لاستخدام هذا الجهاز",
       "sendingDeviceRequest": "جارٍ إرسال الطلب...",
@@ -318,14 +317,10 @@
       "parentRole": "ولي أمر",
       "email": "البريد الإلكتروني",
       "phone": "رقم الهاتف",
-      "password": "كلمة المرور",
-      "confirmPassword": "تأكيد كلمة المرور",
       "firstNamePlaceholder": "فاطمة",
       "lastNamePlaceholder": "أحمد",
       "emailPlaceholder": "example@learnoo.com",
       "phonePlaceholder": "1200000000",
-      "passwordPlaceholder": "أنشئ كلمة مرور قوية",
-      "confirmPasswordPlaceholder": "أكد كلمة المرور",
       "submit": "إنشاء حساب",
       "creatingAccount": "جاري إنشاء الحساب…",
       "haveAccount": "لديك حساب بالفعل؟",
@@ -413,7 +408,6 @@
       },
       "errors": {
         "missingFields": "يرجى تعبئة جميع الحقول",
-        "passwordMismatch": "كلمتا المرور غير متطابقتين",
         "noToken": "لم يتم استلام رمز من الخادم",
         "noPermission": "ليس لديك صلاحية للوصول إلى هذه المنصة",
         "registerFailed": "فشل التسجيل. حاول مرة أخرى.",
@@ -764,6 +758,8 @@
       },
       "continueWatching": {
         "title": "متابعة المشاهدة",
+        "previous": "الدرس السابق",
+        "next": "الدرس التالي",
         "viewAll": "عرض الكل",
         "continue": "متابعة",
         "activationRequired": "تحتاج هذه المحاضرة إلى التفعيل.",
@@ -3523,13 +3519,6 @@
     "description": "إدارة تفضيلات التطبيق وإعدادات الحساب",
     "save": "حفظ",
     "cancel": "إلغاء",
-    "passwordMismatch": "كلمتا المرور غير متطابقتين",
-    "passwordChanged": "تم تغيير كلمة المرور بنجاح",
-    "errors": {
-      "passwordMin": "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
-      "confirmRequired": "يرجى تأكيد كلمة المرور",
-      "passwordMismatch": "كلمتا المرور غير متطابقتين"
-    },
     "preferences": {
       "title": "التفضيلات",
       "notifications": {
@@ -3548,12 +3537,6 @@
     },
     "account": {
       "title": "الحساب",
-      "changePassword": {
-        "title": "تغيير كلمة المرور",
-        "description": "تحديث كلمة المرور الخاصة بك",
-        "newPassword": "كلمة المرور الجديدة",
-        "confirmPassword": "تأكيد كلمة المرور"
-      },
       "language": {
         "title": "اللغة"
       }

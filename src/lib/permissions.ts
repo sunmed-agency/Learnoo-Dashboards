@@ -26,6 +26,7 @@ export type PermissionKey =
   | 'downloads.view'
   | 'instructors.view' | 'instructors.create' | 'instructors.edit' | 'instructors.delete'
   | 'app_updates.manage'
+  | 'app_settings.manage'
   | 'settings.branding' | 'settings.general' | 'settings.legal' | 'settings.watermark' | 'settings.features'
   | 'supervisors.manage';
 
@@ -85,6 +86,8 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   ['/ota-upload', 'app_updates.manage'],
   // Platform settings: each page by its own permission; the rest of /settings is the owner's.
   ['/settings/profile', ''],
+  // The mobile app's settings: the owner's, or a supervisor given this one permission (nothing else implies it).
+  ['/settings/app-config', 'app_settings.manage'],
   ['/settings/branding', 'settings.branding'],
   ['/settings/general', 'settings.general'],
   ['/settings/terms', 'settings.legal'],

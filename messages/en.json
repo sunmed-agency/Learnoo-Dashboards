@@ -107,6 +107,103 @@
     "saving": "Saving...",
     "cancel": "Cancel"
   },
+  "appConfigSettings": {
+    "title": "App settings",
+    "description": "What the mobile app reads when it opens: maintenance mode, the home screen, the video player and its texts, without a new store release.",
+    "loadFailed": "Could not load the app settings.",
+    "retry": "Try again",
+    "maintenance": {
+      "title": "Maintenance mode",
+      "label": "Turn on maintenance mode",
+      "description": "The app shows a maintenance screen with the message below instead of its content.",
+      "warning": "Warning: while maintenance mode is on, every student is blocked from using the app until you turn it off.",
+      "messageAr": "Message in Arabic",
+      "messageEn": "Message in English",
+      "messageHelp": "Optional, up to {max} characters. Left empty, the app shows its own maintenance message."
+    },
+    "home": {
+      "title": "Home screen sections",
+      "description": "The order here is the order on the app home screen. A hidden section does not appear to students.",
+      "sections": {
+        "continue_watching": "Continue watching",
+        "subjects": "Subjects",
+        "latest_posts": "Latest posts",
+        "latest_exams": "Latest exams",
+        "live_classes": "Live classes",
+        "notes": "Notes and summaries",
+        "libraries": "Library"
+      },
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "toggle": "Show {name}",
+      "hidden": "Hidden"
+    },
+    "player": {
+      "title": "Video player",
+      "speeds": "Playback speeds",
+      "speedsHelp": "The speeds a student can choose. The normal speed (1x) is always available.",
+      "sleepTimer": "Sleep timer options",
+      "sleepTimerHelp": "Minutes after which the video stops by itself. 0 is the \"off\" option. From 0 to {max} minutes, up to {count} options.",
+      "sleepOff": "Off",
+      "minutes": "{count} min",
+      "sleepPlaceholder": "Minutes",
+      "sleepAdd": "Add",
+      "sleepRemove": "Remove {name}",
+      "sleepInvalid": "Enter a whole number of minutes from 0 to {max} that is not already in the list.",
+      "sleepFull": "The list is full ({count} options).",
+      "heartbeat": "Progress save interval (seconds)",
+      "heartbeatHelp": "How often the app saves the watching position while a video plays.",
+      "resume": "Resume prompt minimum (seconds)",
+      "resumeHelp": "The app offers to continue from where the student stopped only after this many watched seconds."
+    },
+    "advanced": {
+      "title": "Advanced settings",
+      "description": "Protection timings and the verification code. Change them only when needed.",
+      "captureCheck": "Screen recording check (seconds)",
+      "captureCheckHelp": "How often the app checks whether the screen is being recorded.",
+      "appScan": "Recording apps scan (seconds)",
+      "appScanHelp": "How often the app looks for screen recording apps running on the device.",
+      "watermarkMove": "Watermark movement (seconds)",
+      "watermarkMoveHelp": "How often the watermark moves to a new place over the video.",
+      "otpResend": "Verification code resend wait (seconds)",
+      "otpResendHelp": "How long a student waits before asking for a new verification code."
+    },
+    "texts": {
+      "title": "App texts",
+      "help": "Replace any text in the app by its key. A key is made of words separated by dots, for example course.watch. The change appears the next time the student opens the app.",
+      "languages": {
+        "ar": "Arabic texts",
+        "en": "English texts"
+      },
+      "key": "Key",
+      "text": "Text",
+      "add": "Add a text",
+      "remove": "Remove this text",
+      "empty": "No replaced texts in this language."
+    },
+    "range": "From {min} to {max}.",
+    "errors": {
+      "numberRange": "Enter a whole number from {min} to {max}.",
+      "sectionsEmpty": "At least one section must stay visible.",
+      "sleepTimerEmpty": "Add at least one sleep timer option.",
+      "messageTooLong": "The message must not be longer than {max} characters.",
+      "textKeyInvalid": "The key may hold English letters, digits and underscores, separated by dots, like course.watch.",
+      "textKeyDuplicate": "This key is repeated.",
+      "textEmpty": "Write the text, or remove the row.",
+      "textTooLong": "The text must not be longer than {max} characters.",
+      "textsTooMany": "At most {max} texts can be replaced per language."
+    },
+    "invalid": "Check the highlighted fields.",
+    "saved": "App settings saved.",
+    "saveFailed": "Could not save the app settings.",
+    "save": "Save Changes",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "reset": "Reset to defaults",
+    "resetConfirm": "Reset every app setting to its default? Maintenance mode will be turned off and all replaced texts will be removed. This applies immediately.",
+    "resetDone": "App settings were reset to the defaults.",
+    "resetFailed": "Could not reset the app settings."
+  },
   "videoSleepSettings": {
     "label": "Video screen sleep interval (minutes)",
     "description": "Screen sleep interval for the mobile video player, in minutes.",
@@ -3035,6 +3132,10 @@
     "appUpdate": {
       "title": "App Update",
       "description": "Minimum app version per store and the store links."
+    },
+    "appConfig": {
+      "title": "App settings",
+      "description": "Maintenance mode, home sections, the video player and the texts of the mobile app."
     },
     "landingPlans": {
       "title": "Landing Page Plans",

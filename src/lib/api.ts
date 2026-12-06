@@ -103,6 +103,7 @@ import type {
   StudentQuestion,
 } from '@/src/types';
 import type { AppUpdateSettings } from './app-update-settings';
+import type { AppConfig, AppConfigPayload } from './app-config';
 import type { LandingPlans } from './landing-plans';
 import type { SubscriptionRequest, SubscriptionRequestPage, SubscriptionRequestStatus } from './subscription-requests';
 import type { EditedSnapshot, ExamActivitySnapshot, LiveSessionActivitySnapshot, NotificationActivity } from './staff-activity';
@@ -1465,6 +1466,16 @@ export const appUpdateApi = {
 };
 
 // ============================================
+// App config (what the mobile app reads at start)
+// ============================================
+
+export const appConfigApi = {
+  get: () => get<{ data: AppConfig }>('/v1/app-config'),
+  /** An empty object puts everything back to the defaults. */
+  update: (data: AppConfigPayload | Record<string, never>) => put<{ data: AppConfig }>('/v1/app-config', data),
+};
+
+// ============================================
 // learnoo landing page plans (public read, admin write)
 // ============================================
 
@@ -2025,6 +2036,7 @@ export const api = {
   dashboard: dashboardApi,
   platformFeature: platformFeatureApi,
   appUpdate: appUpdateApi,
+  appConfig: appConfigApi,
   landingPlans: landingPlansApi,
   subscriptionRequests: subscriptionRequestsApi,
   socialLinks: socialLinksApi,

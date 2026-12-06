@@ -58,6 +58,14 @@ export default function PlatformSettingsPage() {
       ownerOnly: true
     },
     {
+      // The owner's; a supervisor sees it only with its own permission.
+      icon: 'Smartphone' as const,
+      titleKey: 'appConfig',
+      href: '/settings/app-config',
+      adminOnly: true,
+      permission: 'app_settings.manage'
+    },
+    {
       icon: 'CreditCard' as const,
       titleKey: 'landingPlans',
       href: '/settings/landing-plans',

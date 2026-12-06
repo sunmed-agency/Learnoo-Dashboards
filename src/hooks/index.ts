@@ -202,6 +202,7 @@ export { usePreActivations, useUploadPreActivation, useDeletePreActivation } fro
 export { useDashboardStats, useActivityData, useEngagementData, useRecentActivity } from './useDashboard';
 export { usePlatformFeature, useUpdatePlatformFeature } from './usePlatformFeature';
 export { useAppUpdateSettings, useSaveAppUpdateSettings } from './useAppUpdateSettings';
+export { useAppConfig, useSaveAppConfig } from './useAppConfig';
 export { useLandingPlans, useSaveLandingPlans } from './useLandingPlans';
 export { useSubscriptionRequests, useUpdateSubscriptionRequest, useDeleteSubscriptionRequest } from './useSubscriptionRequests';
 export * from './useDepartments';

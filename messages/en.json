@@ -105,7 +105,19 @@
     "saveFailed": "Could not save the app update settings.",
     "save": "Save Changes",
     "saving": "Saving...",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "autoLabel": "Update automatically from the store",
+    "autoDescription": "Every 15 minutes the version published on the store is read; as soon as it is newer than the minimum, the minimum moves to it and older copies stop until they update.",
+    "storeVersion": "On the store now: {version} (checked {time})",
+    "storeVersionUnknown": "The store version has not been read yet.",
+    "huaweiApiTitle": "AppGallery Connect key (Huawei)",
+    "huaweiApiDescription": "Huawei does not show the version publicly; automatic updates for Huawei need an API client from AppGallery Connect → Users and permissions → API key (App administrator or Operations role).",
+    "huaweiApiSet": "A key is saved. Leave these empty to keep it.",
+    "huaweiApiNotSet": "No key saved yet.",
+    "huaweiClientId": "Client ID",
+    "huaweiClientSecret": "Key (Client secret)",
+    "huaweiApiClear": "Remove the saved key",
+    "huaweiApiNeeded": "Automatic updates for Huawei need the key below."
   },
   "appConfigSettings": {
     "title": "App settings",
@@ -1363,13 +1375,8 @@
       "cancel": "Cancel",
       "postReply": "Post Reply",
       "watchAccessDenied": "You can't watch this chapter.",
-
       "viewsUsedUp": "You have used all your views of this lesson",
-
-
       "viewsUsedUpHint": "If you have an activation code, activate the lesson to get new views.",
-
-
       "viewsUsedUpActivate": "Activate lesson",
       "watchAccessDeniedHint": "Activate your course or chapter from the course page. If you opened this link directly, go back and open the chapter there so your access can update.",
       "videoProcessing": "This video is being prepared. Please return shortly.",

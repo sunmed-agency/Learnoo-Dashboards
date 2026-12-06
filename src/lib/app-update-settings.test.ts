@@ -5,7 +5,7 @@ import { appUpdateSettingsErrors, appUpdateSettingsPayload, isValidAppVersion, i
 const settings = (): AppUpdateSettings => ({
   enabled: true,
   platforms: {
-    android: { min_version: ' 1.0.3+12 ', store_url: 'https://play.google.com/store/apps/details?id=com.sunmed.learnoo' },
+    android: { min_version: ' 1.0.3+12 ', store_url: 'https://play.google.com/store/apps/details?id=com.sunmed.learnoo', auto: false },
     huawei: { min_version: '', store_url: ' https://appgallery.huawei.com/app/C119233749 ' },
     ios: { min_version: '1.0.10', store_url: 'https://apps.apple.com/app/id6825859916' },
   },
@@ -26,9 +26,9 @@ test('the payload is trimmed and an empty minimum means no minimum', () => {
   assert.deepEqual(appUpdateSettingsPayload(settings()), {
     enabled: true,
     platforms: {
-      android: { min_version: '1.0.3+12', store_url: 'https://play.google.com/store/apps/details?id=com.sunmed.learnoo' },
-      huawei: { min_version: null, store_url: 'https://appgallery.huawei.com/app/C119233749' },
-      ios: { min_version: '1.0.10', store_url: 'https://apps.apple.com/app/id6825859916' },
+      android: { min_version: '1.0.3+12', store_url: 'https://play.google.com/store/apps/details?id=com.sunmed.learnoo', auto: false },
+      huawei: { min_version: null, store_url: 'https://appgallery.huawei.com/app/C119233749', auto: false },
+      ios: { min_version: '1.0.10', store_url: 'https://apps.apple.com/app/id6825859916', auto: false },
     },
   });
 });
@@ -39,4 +39,17 @@ test('the form marks each bad field', () => {
   bad.platforms.huawei.store_url = 'appgallery';
   assert.deepEqual(appUpdateSettingsErrors(settings()), []);
   assert.deepEqual(appUpdateSettingsErrors(bad), ['huawei.store_url', 'ios.min_version']);
+});
+
+test('auto is sent per store, and the Huawei key only when both parts are filled', () => {
+  const s = settings();
+  s.platforms.android.auto = true;
+  const body = appUpdateSettingsPayload(s, { huawei_client_id: ' id ', huawei_client_secret: '' });
+  assert.equal(body.platforms.android.auto, true);
+  assert.equal(body.platforms.ios.auto, false);
+  assert.equal('huawei_client_id' in body, false);
+  const withKey = appUpdateSettingsPayload(s, { huawei_client_id: ' id ', huawei_client_secret: ' secret ' });
+  assert.equal(withKey.huawei_client_id, 'id');
+  assert.equal(withKey.huawei_client_secret, 'secret');
+  assert.equal(appUpdateSettingsPayload(s, { huawei_api_clear: true }).huawei_api_clear, true);
 });

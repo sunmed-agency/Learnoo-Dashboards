@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import toast, { Toaster } from 'react-hot-toast';
 import SettingsPageHeader from '@/components/settings/SettingsPageHeader';
 import SettingsSection from '@/components/settings/SettingsSection';
@@ -11,6 +11,7 @@ import {
   APP_UPDATE_PLATFORMS,
   appUpdateSettingsErrors,
   appUpdateSettingsPayload,
+  type AppUpdateHuaweiApi,
   type AppUpdatePlatform,
   type AppUpdateSettings,
 } from '@/src/lib/app-update-settings';
@@ -19,12 +20,22 @@ const inputClass = 'w-full px-4 py-2.5 bg-white border rounded-xl text-[14px] te
 
 export default function AppUpdateSettingsPage() {
   const t = useTranslations('appUpdateSettings');
+  const locale = useLocale();
   const { data: saved, isLoading } = useAppUpdateSettings();
   const save = useSaveAppUpdateSettings();
   // Unsaved edits; until the first edit the form shows what the server has.
   const [draft, setDraft] = useState<AppUpdateSettings | null>(null);
   const [invalid, setInvalid] = useState<string[]>([]);
+  // A new AppGallery Connect API client; the saved secret is never sent back to fill these.
+  const [huaweiApi, setHuaweiApi] = useState<AppUpdateHuaweiApi>({});
   const form = draft ?? saved ?? null;
+
+  const setAuto = (platform: AppUpdatePlatform, auto: boolean) => {
+    if (!form) return;
+    setDraft({ ...form, platforms: { ...form.platforms, [platform]: { ...form.platforms[platform], auto } } });
+  };
+
+  const formatCheckedAt = (value: string) => new Date(value).toLocaleString(locale === 'ar' ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
   const setPlatform = (platform: AppUpdatePlatform, field: 'min_version' | 'store_url', value: string) => {
     if (!form) return;
@@ -41,8 +52,9 @@ export default function AppUpdateSettingsPage() {
       return;
     }
     try {
-      await save.mutateAsync(appUpdateSettingsPayload(form));
+      await save.mutateAsync(appUpdateSettingsPayload(form, huaweiApi));
       setDraft(null);
+      setHuaweiApi({});
       toast.success(t('saved'));
     } catch (error) {
       toast.error(getApiErrorMessage(error, t('saveFailed')));
@@ -52,6 +64,7 @@ export default function AppUpdateSettingsPage() {
   const handleCancel = () => {
     setDraft(null);
     setInvalid([]);
+    setHuaweiApi({});
   };
 
   return (
@@ -91,9 +104,36 @@ export default function AppUpdateSettingsPage() {
             const urlId = `app-update-${platform}-url`;
             const versionInvalid = invalid.includes(`${platform}.min_version`);
             const urlInvalid = invalid.includes(`${platform}.store_url`);
+            const autoId = `app-update-${platform}-auto-label`;
+            const settings = form.platforms[platform];
+            const auto = settings.auto === true;
             return (
               <SettingsSection key={platform} title={t(`platforms.${platform}`)}>
                 <div className="space-y-6">
+                  <div className="flex items-start gap-4">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={auto}
+                      aria-labelledby={autoId}
+                      onClick={() => setAuto(platform, !auto)}
+                      className={`relative inline-flex h-[24px] w-[44px] shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2137D6]/40 ${auto ? 'bg-[#2137D6]' : 'bg-[#E5E7EB]'}`}
+                    >
+                      <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${auto ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'}`} />
+                    </button>
+                    <div>
+                      <p id={autoId} className="text-[14px] font-medium text-[#111827]">{t('autoLabel')}</p>
+                      <p className="text-[13px] text-[#6B7280] mt-1">{t('autoDescription')}</p>
+                      <p className="text-[13px] text-[#374151] mt-1" dir="auto">
+                        {settings.store_version && settings.store_checked_at
+                          ? t('storeVersion', { version: settings.store_version, time: formatCheckedAt(settings.store_checked_at) })
+                          : t('storeVersionUnknown')}
+                      </p>
+                      {platform === 'huawei' && auto && !form.huawei_api_set && (
+                        <p className="text-[13px] text-amber-700 mt-1">{t('huaweiApiNeeded')}</p>
+                      )}
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 gap-1.5">
                     <label htmlFor={versionId} className="text-[13px] font-medium text-[#4B5563]">{t('minVersion')}</label>
                     <input
@@ -130,6 +170,49 @@ export default function AppUpdateSettingsPage() {
               </SettingsSection>
             );
           })}
+
+          <SettingsSection title={t('huaweiApiTitle')}>
+            <div className="space-y-4">
+              <p className="text-[13px] text-[#6B7280]">{t('huaweiApiDescription')}</p>
+              <p className="text-[13px] font-medium text-[#374151]">{form.huawei_api_set ? t('huaweiApiSet') : t('huaweiApiNotSet')}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-1.5">
+                  <label htmlFor="app-update-huawei-client-id" className="text-[13px] font-medium text-[#4B5563]">{t('huaweiClientId')}</label>
+                  <input
+                    id="app-update-huawei-client-id"
+                    type="text"
+                    dir="ltr"
+                    autoComplete="off"
+                    value={huaweiApi.huawei_client_id ?? ''}
+                    onChange={(e) => setHuaweiApi((prev) => ({ ...prev, huawei_client_id: e.target.value }))}
+                    className={`${inputClass} border-[#EEEEEE]`}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-1.5">
+                  <label htmlFor="app-update-huawei-client-secret" className="text-[13px] font-medium text-[#4B5563]">{t('huaweiClientSecret')}</label>
+                  <input
+                    id="app-update-huawei-client-secret"
+                    type="password"
+                    dir="ltr"
+                    autoComplete="new-password"
+                    value={huaweiApi.huawei_client_secret ?? ''}
+                    onChange={(e) => setHuaweiApi((prev) => ({ ...prev, huawei_client_secret: e.target.value }))}
+                    className={`${inputClass} border-[#EEEEEE]`}
+                  />
+                </div>
+              </div>
+              {form.huawei_api_set && (
+                <label className="flex items-center gap-2 text-[13px] text-[#4B5563]">
+                  <input
+                    type="checkbox"
+                    checked={huaweiApi.huawei_api_clear === true}
+                    onChange={(e) => setHuaweiApi((prev) => ({ ...prev, huawei_api_clear: e.target.checked }))}
+                  />
+                  {t('huaweiApiClear')}
+                </label>
+              )}
+            </div>
+          </SettingsSection>
         </>
       )}
 

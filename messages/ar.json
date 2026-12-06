@@ -105,7 +105,19 @@
     "saveFailed": "تعذّر حفظ إعدادات تحديث التطبيق.",
     "save": "حفظ التغييرات",
     "saving": "جارٍ الحفظ...",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "autoLabel": "تحديث تلقائي من المتجر",
+    "autoDescription": "كل ربع ساعة نقرا الإصدار المنشور على المتجر، وأول ما يظهر إصدار أحدث من الحد الأدنى، الحد الأدنى بيتغير له تلقائيًا والنسخ الأقدم بتقف لحد ما تتحدّث.",
+    "storeVersion": "الإصدار على المتجر الآن: {version} (آخر فحص {time})",
+    "storeVersionUnknown": "لسه ما اتقراش إصدار المتجر.",
+    "huaweiApiTitle": "مفتاح AppGallery Connect (لهواوي)",
+    "huaweiApiDescription": "هواوي ما بيعرضش الإصدار للعامة؛ التحديث التلقائي لهواوي محتاج API client من AppGallery Connect ← Users and permissions ← API key (صلاحية App administrator أو Operations).",
+    "huaweiApiSet": "المفتاح محفوظ. اتركه فاضي علشان يفضل زي ما هو.",
+    "huaweiApiNotSet": "لسه ما اتحفظش مفتاح.",
+    "huaweiClientId": "Client ID",
+    "huaweiClientSecret": "Key (Client secret)",
+    "huaweiApiClear": "مسح المفتاح المحفوظ",
+    "huaweiApiNeeded": "التحديث التلقائي لهواوي محتاج المفتاح بالأسفل."
   },
   "appConfigSettings": {
     "title": "إعدادات التطبيق",
@@ -1408,13 +1420,8 @@
       "cancel": "إلغاء",
       "postReply": "نشر الرد",
       "watchAccessDenied": "لا يمكنك مشاهدة هذا الدرس.",
-
       "viewsUsedUp": "انتهت مشاهداتك لهذا الدرس",
-
-
       "viewsUsedUpHint": "إذا كان لديك كود تفعيل، فعّل الدرس للحصول على مشاهدات جديدة.",
-
-
       "viewsUsedUpActivate": "تفعيل الدرس",
       "watchAccessDeniedHint": "فعّل المادة أو الدرس من صفحة المادة. إذا فتحت الرابط مباشرة، ارجع وافتح الدرس من هناك حتى يُحدَّث وصولك.",
       "videoProcessing": "يتم تجهيز هذا الفيديو. يرجى العودة بعد قليل.",

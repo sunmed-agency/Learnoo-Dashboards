@@ -6,7 +6,7 @@ import {
 } from '@/src/lib/auth-post-login-redirect';
 import { getRoleFromRequest } from '@/src/lib/proxy-auth';
 import type { User } from '@/src/types';
-import { APP_LOCALES, type AppLocale } from '@/src/lib/app-locales';
+import { APP_LOCALES, DEFAULT_LOCALE, type AppLocale } from '@/src/lib/app-locales';
 import {
   ADMIN_ROUTE_PREFIXES,
   AUTH_ROUTE_PREFIXES,
@@ -194,7 +194,7 @@ export function resolveProxyAuth(request: NextRequest): ProxyAuthContext {
     cookieLocale ?? '',
   )
     ? (cookieLocale as AppLocale)
-    : 'en';
+    : DEFAULT_LOCALE;
 
   const user = parseUserFromCookie(request.cookies.get('user_data')?.value);
   const role = getRoleFromRequest(request);

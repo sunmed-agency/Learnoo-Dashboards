@@ -30,3 +30,49 @@ test('a signed-out student opening a shared exam link is sent to sign-in with th
   assert.equal(getLoginHref('/en/student/live-sessions/7/', '?x=1', 'student'), '/login?next=%2Fen%2Fstudent%2Flive-sessions%2F7%3Fx%3D1');
   assert.equal(getLoginHref('/doctor/exams', '', getRouteZone('/doctor/exams')), '/login');
 });
+
+test('everyone is moved to Arabic once; a later pick of English is kept', () => {
+  const load = (file, stubs) => {
+    const mod = { exports: {} };
+    new Function('require', 'module', 'exports', ts.transpileModule(readFileSync(`${__dirname}/${file}`, 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText)((id) => stubs(id), mod, mod.exports);
+    return mod.exports;
+  };
+  const libStubs = (id) => (id === '@/src/lib/role-route-config' ? load('src/lib/role-route-config.ts', libStubs)
+    : id === '@/src/lib/app-locales' ? load('src/lib/app-locales.ts', libStubs)
+    : id === '@/src/lib/auth-post-login-redirect' ? { parseUserFromCookie: () => null }
+    : id === '@/src/lib/proxy-auth' ? { getRoleFromRequest: () => null } : {});
+  const authRoutes = load('src/lib/auth-routes.ts', libStubs);
+  const makeResponse = (extra) => {
+    const set = {};
+    return { ...extra, set, cookies: { set: (k, v) => { set[k] = v; }, delete: () => {} } };
+  };
+  const NextResponse = {
+    redirect: (url) => makeResponse({ redirectTo: url.pathname }),
+    next: () => makeResponse({ next: true }),
+  };
+  const { proxy } = load('proxy.ts', (id) => (id === 'next/server' ? { NextResponse } : id === '@/src/lib/auth-routes' ? authRoutes : {}));
+  const req = (pathname, cookies = {}) => ({
+    method: 'GET',
+    url: `https://learnoo.app${pathname}`,
+    headers: new Map(),
+    nextUrl: { pathname, search: '', clone() { return { pathname: this.pathname }; } },
+    cookies: { get: (k) => (k in cookies ? { value: cookies[k] } : undefined) },
+  });
+
+  // An old English cookie on an English page → same page in Arabic, marked.
+  const moved = proxy(req('/en/student/courses/watch/805', { locale: 'en' }));
+  assert.equal(moved.redirectTo, '/ar/student/courses/watch/805');
+  assert.equal(moved.set.locale, 'ar');
+  assert.equal(moved.set.locale_ar_first, '1');
+
+  // Already marked: English stays English.
+  assert.equal(proxy(req('/login', { locale: 'en', locale_ar_first: '1' })).redirectTo, undefined);
+
+  // No cookie at all: not redirected, but marked so a later English pick sticks.
+  const fresh = proxy(req('/login'));
+  assert.equal(fresh.redirectTo, undefined);
+  assert.equal(fresh.set.locale_ar_first, '1');
+  assert.equal(authRoutes.resolveProxyAuth(req('/login')).locale, 'ar');
+});

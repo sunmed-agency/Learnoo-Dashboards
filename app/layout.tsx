@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://learnoo.app"),
   title: "Learnoo-Dashboard",
   description: "Learnoo-Dashboard",
+  // Browser auto-translate rewrites the page's text behind React's back and
+  // crashes it (seen on the watch page); the platform has its own Arabic.
+  other: { google: "notranslate" },
   icons: {
     icon: [
       { url: "/icon?v=20261023", sizes: "512x512", type: "image/png" },
@@ -49,7 +52,7 @@ export default async function RootLayout({
       ? pathLocale
       : cookieLocale === "ar" || cookieLocale === "en"
         ? cookieLocale
-        : "en";
+        : "ar";
 
   const isRTL = locale === "ar";
 
@@ -65,6 +68,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
+      translate="no"
       dir={isRTL ? "rtl" : "ltr"}
       className={`geist-sans geist-mono ${cairo.variable}`}
       style={customFont ? ({ "--font-platform": systemFontStack(customFont) } as React.CSSProperties) : undefined}

@@ -53,7 +53,37 @@ function clearSessionAndRedirectToLogin(request: NextRequest) {
   return response;
 }
 
+// Until Dec 2026 the platform defaulted to English, so most students carry a
+// `locale=en` cookie they never chose. Everyone is moved to Arabic once; this
+// cookie marks that it happened, so a later pick of English is kept.
+const ARABIC_FIRST_COOKIE = 'locale_ar_first';
+const YEAR = 31536000;
+
+function arabicFirstRedirect(request: NextRequest): NextResponse | null {
+  if (request.cookies.get(ARABIC_FIRST_COOKIE)) return null;
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const pathLocale = getPathLocale(request);
+  if (pathLocale !== 'en' && request.cookies.get('locale')?.value !== 'en') return null;
+
+  const url = request.nextUrl.clone();
+  if (pathLocale === 'en') url.pathname = `/ar${url.pathname.slice(3)}`;
+  const response = NextResponse.redirect(url);
+  response.cookies.set('locale', 'ar', { maxAge: YEAR, path: '/' });
+  response.cookies.set(ARABIC_FIRST_COOKIE, '1', { maxAge: YEAR, path: '/' });
+  return response;
+}
+
 export function proxy(request: NextRequest) {
+  const redirect = arabicFirstRedirect(request);
+  if (redirect) return redirect;
+  const response = routeRequest(request);
+  if (!request.cookies.get(ARABIC_FIRST_COOKIE)) {
+    response.cookies.set(ARABIC_FIRST_COOKIE, '1', { maxAge: YEAR, path: '/' });
+  }
+  return response;
+}
+
+function routeRequest(request: NextRequest): NextResponse {
   const pathname = normalizePathname(request.nextUrl.pathname);
   // Public legal pages: open to everyone, signed in or not (Google's OAuth review reads them).
   if (pathname === '/privacy' || pathname === '/terms') {

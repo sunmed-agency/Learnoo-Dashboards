@@ -3,7 +3,8 @@ import { cookies } from 'next/headers';
 
 export default getRequestConfig(async () => {
   const cookieStore = await cookies();
-  const locale = cookieStore.get('locale')?.value || 'en';
+  const cookieLocale = cookieStore.get('locale')?.value;
+  const locale = cookieLocale === 'en' || cookieLocale === 'ar' ? cookieLocale : 'ar';
 
   return {
     locale,

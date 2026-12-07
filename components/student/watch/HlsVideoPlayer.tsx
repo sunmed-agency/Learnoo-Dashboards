@@ -1005,6 +1005,67 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
         let detachMp4Ui: (() => void) | null = null;
         let hlsToMp4Done = false;
 
+        // Segment, variant and key links are signed and expire (hours). A student who pauses
+        // past that and presses play gets 403 on the next segment; hls.js does not retry 4xx and
+        // `startLoad()` would reuse the same dead links, so the video froze on a spinner. The
+        // master is not signed: loading it again hands out fresh links, then playback resumes
+        // where it stopped. At most 3 refreshes in 2 minutes, so a real 403 still surfaces.
+        let refreshingLinks = false;
+        let linkRefreshResumeAt = 0;
+        let linkRefreshPlay = false;
+        let linkRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+        let linkRefreshTimes: number[] = [];
+        const endLinkRefresh = () => {
+          refreshingLinks = false;
+          if (linkRefreshTimer) clearTimeout(linkRefreshTimer);
+          linkRefreshTimer = null;
+        };
+        const isExpiredLinkError = (data: ErrorData): boolean => {
+          const http = (data.response as { code?: number } | undefined)?.code;
+          return (
+            http === 403 &&
+            (data.details === ErrorDetails.FRAG_LOAD_ERROR ||
+              data.details === ErrorDetails.LEVEL_LOAD_ERROR ||
+              data.details === ErrorDetails.KEY_LOAD_ERROR)
+          );
+        };
+        const refreshExpiredLinks = (details: ErrorDetails): boolean => {
+          if (refreshingLinks) return true;
+          const now = Date.now();
+          linkRefreshTimes = linkRefreshTimes.filter((t) => now - t < 120_000);
+          if (linkRefreshTimes.length >= 3) return false;
+          linkRefreshTimes.push(now);
+          refreshingLinks = true;
+          linkRefreshResumeAt = video.currentTime;
+          linkRefreshPlay = !video.paused;
+          networkFatalRetries = 0;
+          console.warn(`${LOG_PREFIX} signed links expired (${details}) → reloading master for fresh links`, {
+            resumeAt: linkRefreshResumeAt,
+            play: linkRefreshPlay,
+          });
+          linkRefreshTimer = setTimeout(endLinkRefresh, 20_000);
+          hls.loadSource(masterUrl);
+          return true;
+        };
+        // The refresh worked once playback moves past the point it resumed from:
+        // forget earlier attempts so only refreshes that fix nothing hit the limit.
+        const onPlayingAfterLinkRefresh = () => {
+          if (refreshingLinks && video.currentTime >= linkRefreshResumeAt + 2) {
+            endLinkRefresh();
+            linkRefreshTimes = [];
+          }
+        };
+        video.addEventListener('timeupdate', onPlayingAfterLinkRefresh);
+        hls.on(Events.DESTROYING, () => {
+          video.removeEventListener('timeupdate', onPlayingAfterLinkRefresh);
+          endLinkRefresh();
+        });
+        hls.on(Events.MANIFEST_PARSED, () => {
+          if (!refreshingLinks) return;
+          hls.startLoad(linkRefreshResumeAt);
+          if (linkRefreshPlay) void video.play().catch(() => undefined);
+        });
+
         const attemptMp4Fallback = (reason: string): boolean => {
           if (hlsToMp4Done) return false;
           const fb = mp4Fb;
@@ -1175,6 +1236,8 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
         });
 
         hls.on(Events.MEDIA_ATTACHED, () => {
+          // A link refresh already called loadSource(), which re-attaches the media itself.
+          if (refreshingLinks) return;
           console.info(`${LOG_PREFIX} MEDIA_ATTACHED — scheduling loadSource()`, { masterUrl });
           logVideoState(video, 'on MEDIA_ATTACHED');
           hls.loadSource(masterUrl);
@@ -1182,6 +1245,7 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
 
         hls.on(Events.ERROR, (_, data) => {
           logHlsError(data, masterUrl);
+          if (isExpiredLinkError(data) && refreshExpiredLinks(data.details)) return;
           if (!data.fatal) {
             console.warn(`${LOG_PREFIX} Hls non-fatal ERROR`, {
               type: data.type,

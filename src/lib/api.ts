@@ -790,6 +790,9 @@ export const preActivationApi = {
 export const coursesApi = {
   review: (id: number, approval: 0 | 1 | 2, reason?: string) =>
     patch<ApiResponse<Course>>(`/v1/course/${id}/approval`, { approval, reason }),
+  /** Approve many courses at once; already-approved ones are skipped. */
+  approveMany: (ids: number[]) =>
+    post<{ approved: number }>('/v1/course/approval/bulk', { ids }),
   list: (params?: { category_id?: number; activated?: number; per_page?: number } | Record<string, string | number>) =>
     // Light by default (no lectures/lessons inside each course); `{ light: 0 }` for the full tree.
     get<ApiListResponse<Course>>('/v1/course', { light: 1, ...(params ?? {}) }),

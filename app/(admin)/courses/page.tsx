@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
-import { Plus, Search, ChevronDown } from 'lucide-react';
+import { Plus, Search, ChevronDown, CheckCheck } from 'lucide-react';
 import { CourseCard } from '@/components/CourseCard';
 import Link from 'next/link';
 import { useCourses, useDeleteCourse } from '@/src/hooks/useCourses';
 import { CourseCardSkeleton } from '@/src/components/ui/Skeleton';
 import type { Course } from '@/src/types';
 import toast from 'react-hot-toast';
+import { coursesApi } from '@/src/lib/api';
+import { useCurrentUser } from '@/src/hooks/useAuth';
+import { can, isSupervisor } from '@/src/lib/permissions';
 
 // Helper function to transform API course data to CourseCard props
 function transformCourseToCardProps(course: Course, t: (key: string) => string) {
@@ -49,6 +52,43 @@ export default function CoursesPage() {
   const [approvalFilter, setApprovalFilter] = useState('all');
   const { data: courses, isLoading, error, refetch } = useCourses({});
   const { mutate: deleteCourse } = useDeleteCourse();
+  const { role, user } = useCurrentUser();
+  // The Owner, or a supervisor the Owner gave "approve subjects" (same rule as the API).
+  const canReview = role === 'Super Admin' || (isSupervisor(user) && can(user, 'content.approve'));
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [approving, setApproving] = useState(false);
+
+  const visibleCourses = useMemo(() => (courses ?? [])
+    .filter(course => statusFilter === 'all' || String(course.attributes.status) === statusFilter)
+    .filter(course => approvalFilter === 'all' || String(course.attributes.approval) === approvalFilter)
+    .filter(course => course.attributes.title.toLowerCase().includes(searchQuery.toLowerCase())),
+  [courses, statusFilter, approvalFilter, searchQuery]);
+  // Anything not yet approved (pending or declined) can be picked for approval.
+  const selectableIds = useMemo(() => visibleCourses.filter(c => c.attributes.approval !== 1).map(c => Number(c.id)), [visibleCourses]);
+  const allPendingIds = useMemo(() => (courses ?? []).filter(c => c.attributes.approval === 0).map(c => Number(c.id)), [courses]);
+  const allVisibleSelected = selectableIds.length > 0 && selectableIds.every(id => selected.has(id));
+
+  const toggle = (id: number) => setSelected(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const toggleAll = () => setSelected(allVisibleSelected ? new Set() : new Set(selectableIds));
+
+  const approveMany = async (ids: number[]) => {
+    if (ids.length === 0 || !confirm(t('courses.bulk.confirm', { count: ids.length }))) return;
+    setApproving(true);
+    try {
+      const { approved } = await coursesApi.approveMany(ids);
+      toast.success(t('courses.bulk.done', { count: approved }));
+      setSelected(new Set());
+      await refetch();
+    } catch {
+      toast.error(t('courses.bulk.error'));
+    } finally {
+      setApproving(false);
+    }
+  };
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get('status');
     if (status === 'draft') setStatusFilter('0');
@@ -124,6 +164,28 @@ export default function CoursesPage() {
         </div>
       </div>
 
+      {/* Bulk approval */}
+      {canReview && (selectableIds.length > 0 || allPendingIds.length > 0) && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-4 py-3">
+          <label className="flex items-center gap-2 text-sm font-medium text-[#475569] cursor-pointer select-none">
+            <input type="checkbox" className="h-4 w-4 accent-[#2137D6]" checked={allVisibleSelected} disabled={approving || selectableIds.length === 0} onChange={toggleAll} />
+            {t('courses.bulk.selectAll')}
+          </label>
+          <span className="text-sm text-[#64748B]">{t('courses.bulk.selected', { count: selected.size })}</span>
+          <div className="ms-auto flex flex-wrap gap-2">
+            <button type="button" disabled={approving || selected.size === 0} onClick={() => approveMany([...selected])}
+              className="flex items-center gap-2 rounded-xl bg-green-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              <CheckCheck className="h-4 w-4" />
+              {t('courses.bulk.approveSelected', { count: selected.size })}
+            </button>
+            <button type="button" disabled={approving || allPendingIds.length === 0} onClick={() => approveMany(allPendingIds)}
+              className="rounded-xl border border-green-700 px-4 py-2 text-sm font-bold text-green-700 disabled:opacity-50">
+              {t('courses.bulk.approveAllPending', { count: allPendingIds.length })}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {isLoading ? (
@@ -140,21 +202,26 @@ export default function CoursesPage() {
             {t('common.error')}: {error}
           </div>
         ) : courses && courses.length > 0 ? (
-          courses
-            .filter(course => statusFilter === 'all' || String(course.attributes.status) === statusFilter)
-            .filter(course => approvalFilter === 'all' || String(course.attributes.approval) === approvalFilter)
-            .filter(course => course.attributes.title.toLowerCase().includes(searchQuery.toLowerCase()))
+          visibleCourses
             .map((course) => {
               const cardProps = transformCourseToCardProps(course, t);
+              const selectable = canReview && course.attributes.approval !== 1;
               return (
+                <div key={course.id} className="relative">
+                {selectable && (
+                  <label className="absolute left-3 top-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-white/95 shadow" title={t('courses.bulk.select')}>
+                    <input type="checkbox" className="h-4 w-4 accent-[#2137D6]" aria-label={t('courses.bulk.select')}
+                      checked={selected.has(cardProps.id)} disabled={approving} onChange={() => toggle(cardProps.id)} />
+                  </label>
+                )}
                 <CourseCard
-                  key={course.id}
                   {...cardProps}
                   onView={() => window.location.href = `/courses/${cardProps.id}`}
                   onEdit={() => window.location.href = `/courses/${cardProps.id}/edit`}
                   onDelete={() => handleDelete(cardProps.id)}
                   onReview={() => window.location.href = `/courses/${cardProps.id}#course-review`}
                 />
+                </div>
               );
             })
         ) : (

@@ -1767,6 +1767,16 @@
       "submit": "Submit for review",
       "noDepartments": "Ask the administration to assign you a course in an academic department first.",
       "description": "Create a course in one of your assigned departments. The Owner reviews it before students can see it."
+    },
+    "bulk": {
+      "select": "Select course",
+      "selectAll": "Select all",
+      "selected": "Selected: {count}",
+      "approveSelected": "Approve selected ({count})",
+      "approveAllPending": "Approve all pending ({count})",
+      "confirm": "Approve {count, plural, one {# course} other {# courses}}? They become visible to students per their publishing and schedule.",
+      "done": "Approved {count, plural, one {# course} other {# courses}}",
+      "error": "Could not approve. Please try again."
     }
   },
   "centers": {

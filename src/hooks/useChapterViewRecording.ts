@@ -47,6 +47,8 @@ export type WatchMeter = {
   duration: number;
   /** The video stopped at the point: the student chooses to count the view or start over. */
   atPoint: boolean;
+  /** Reopened on the same device within 10 minutes: the server carries on the last opening (its view is already this one). */
+  carriesOn: boolean;
 };
 
 /** The student's answers when the video stops at the point (or when resuming past it). */
@@ -85,7 +87,7 @@ function newSessionId(): string {
 
 const EMPTY_METER: WatchMeter = {
   ready: false, tracked: false, remaining: null, limit: 0, threshold: 0, percent: 0,
-  sessionCounted: false, countedAt: null, resumeSeconds: 0, position: 0, duration: 0, atPoint: false,
+  sessionCounted: false, countedAt: null, resumeSeconds: 0, position: 0, duration: 0, atPoint: false, carriesOn: false,
 };
 
 /**
@@ -122,7 +124,7 @@ export function useChapterViewRecording({
         if (s.tracked && viewsUsedUp(s)) { onLockedRef.current?.('views'); return; }
         setMeter((m) => ({
           ...m, ready: true, tracked: s.tracked, threshold: s.threshold_seconds, percent: s.percent,
-          remaining: s.views?.remaining ?? null, limit: s.views?.limit ?? 0, resumeSeconds: s.resume_seconds ?? 0,
+          remaining: s.views?.remaining ?? null, limit: s.views?.limit ?? 0, resumeSeconds: s.resume_seconds ?? 0, carriesOn: Boolean(s.carries_on),
         }));
       })
       .catch(() => { if (active) setMeter((m) => ({ ...m, ready: true, tracked: false })); });

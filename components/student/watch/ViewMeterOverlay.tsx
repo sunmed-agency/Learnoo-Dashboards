@@ -76,7 +76,8 @@ export default function ViewMeterOverlay({ meter, videoRef }: {
   const duration = meter.duration;
   const resumeAt = meter.resumeSeconds;
   const offerResume = !resumeAsked && !meter.sessionCounted && !meter.atPoint && meter.position < 2 && resumeAt >= RESUME_MIN_SECONDS && (duration === 0 || resumeAt < duration - RESUME_MIN_SECONDS);
-  const resumeCounts = meter.threshold > 0 && resumeAt >= meter.threshold;
+  // Reopened soon on the same device: the opening carries on, so continuing counts nothing new.
+  const resumeCounts = !meter.carriesOn && meter.threshold > 0 && resumeAt >= meter.threshold;
   const limited = meter.limit > 0;
   const left = Math.max(0, meter.threshold - meter.position);
   const lastView = limited && (meter.remaining ?? 0) <= 1;
@@ -122,8 +123,8 @@ export default function ViewMeterOverlay({ meter, videoRef }: {
           ar={ar}
           title={tr('وصلت لنقطة احتساب المشاهدة', 'You reached the point where the view counts')}
           warning={lastView
-            ? tr('لو كمّلت هتتحسب عليك آخر مشاهدة للدرس ده، فكمّله للآخر عشان تستفيد بيها. ولو بدأت من الأول مش هتتحسب.', 'Continuing counts your last view of this lesson, so watch to the end. Starting over does not count it.')
-            : tr('لو كمّلت هتتحسب عليك مشاهدة، فكمّل الدرس للآخر عشان تستفيد بيها. ولو بدأت من الأول مش هتتحسب.', 'Continuing counts a view, so watch to the end to make the most of it. Starting over does not count it.')}
+            ? tr('لو كمّلت هتتحسب عليك آخر مشاهدة للدرس ده، فكمّله للآخر عشان تستفيد بيها. ولو بدأت من الأول مش هتتحسب. ولو قفلت قبل ما تتفرج 5 دقايق بعدها، المشاهدة بترجعلك لوحدها.', 'Continuing counts your last view of this lesson, so watch to the end. Starting over does not count it. If you close it before watching 5 more minutes, the view comes back to you automatically.')
+            : tr('لو كمّلت هتتحسب عليك مشاهدة، فكمّل الدرس للآخر عشان تستفيد بيها. ولو بدأت من الأول مش هتتحسب. ولو قفلت قبل ما تتفرج 5 دقايق بعدها، المشاهدة بترجعلك لوحدها.', 'Continuing counts a view, so watch to the end to make the most of it. Starting over does not count it. If you close it before watching 5 more minutes, the view comes back to you automatically.')}
           continueLabel={tr('كمّل (تتحسب مشاهدة)', 'Continue (counts a view)')}
           onContinue={meter.continueAndCount}
           onStartOver={meter.startOver}
@@ -137,7 +138,7 @@ export default function ViewMeterOverlay({ meter, videoRef }: {
           ar={ar}
           title={tr('تكمّل من حيث وقفت؟', 'Continue where you stopped?')}
           body={<>{tr('آخر مرة وقفت عند', 'Last time you stopped at')} <b dir="ltr" className="tabular-nums">{clock(resumeAt)}</b>.</>}
-          warning={resumeCounts ? tr('لو كمّلت من النقطة دي هتتحسب عليك مشاهدة على طول، ولازم تكمّل الدرس للآخر عشان تستفيد بيها. ولو بدأت من الأول هتحافظ على المشاهدة لحد ما توصل لنقطة احتسابها.', 'Continuing from here counts a view right away, so watch to the end to make the most of it. Starting over keeps the view until you reach its point.') : ''}
+          warning={resumeCounts ? tr('لو كمّلت من النقطة دي هتتحسب عليك مشاهدة على طول، ولازم تكمّل الدرس للآخر عشان تستفيد بيها. ولو بدأت من الأول هتحافظ على المشاهدة لحد ما توصل لنقطة احتسابها. ولو قفلت قبل ما تتفرج 5 دقايق بعدها، المشاهدة بترجعلك لوحدها.', 'Continuing from here counts a view right away, so watch to the end to make the most of it. Starting over keeps the view until you reach its point. If you close it before watching 5 more minutes, the view comes back to you automatically.') : ''}
           continueLabel={resumeCounts ? tr('كمّل من هنا (تتحسب مشاهدة)', 'Continue (counts a view)') : tr('كمّل من هنا', 'Continue')}
           onContinue={() => resume(resumeAt)}
           onStartOver={() => resume(0)}
@@ -163,7 +164,7 @@ function CountedNotice({ ar }: { ar: boolean }) {
       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <p className="flex-1">
         <b>{tr('اتحسبت مشاهدة.', 'A view was counted.')}</b>{' '}
-        {tr('خليك فاتح الدرس وكمّله للآخر عشان تستفيد بيها. لو قفلت، المرة الجاية هتتحسب مشاهدة جديدة.', 'Keep the lesson open and watch to the end to make the most of it. If you close it, next time counts a new view.')}
+        {tr('خليك فاتح الدرس وكمّله للآخر عشان تستفيد بيها. لو قفلته وفتحته تاني من نفس الجهاز خلال 10 دقايق بتكمّل نفس المشاهدة، ولو قفلت قبل ما تتفرج 5 دقايق بعدها بترجعلك.', 'Keep the lesson open and watch to the end to make the most of it. Reopening it on the same device within 10 minutes carries on this view, and closing it before watching 5 more minutes gives the view back.')}
       </p>
       <button type="button" onClick={(e) => { e.stopPropagation(); setOpen(false); }} aria-label={tr('إغلاق', 'Close')} title={tr('إغلاق', 'Close')}
         className="grid size-7 shrink-0 place-items-center rounded-full bg-white/25 text-white ring-1 ring-white/60 transition hover:bg-white hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">

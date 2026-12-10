@@ -1831,6 +1831,8 @@ export interface WatchState {
   views?: { count: number; limit: number; remaining: number | null };
   resume_seconds?: number;
   watch_access_state?: string;
+  /** Reopened on the same device within 10 minutes: the last opening carries on (no new view). */
+  carries_on?: boolean;
 }
 export interface WatchHeartbeatResult {
   tracked: boolean;
@@ -1847,7 +1849,26 @@ export interface StudentViews {
   total_watched_seconds?: number;
   chapters: StudentChapterViews[];
   adjustments: { id: number; chapter_id: number; chapter: string | null; delta: number; note: string | null; actor: string; created_at: string }[];
+  /** Every counted view (from 10 Dec 2026): pending until 5 more minutes are watched, else given back. */
+  events?: StudentViewEvent[];
 }
+export interface StudentViewEvent {
+  id: number; chapter_id: number; chapter: string | null;
+  source: 'watch' | 'legacy'; status: 'pending' | 'confirmed' | 'refunded';
+  device: string | null; ip: string | null; user_agent: string | null;
+  position_seconds: number | null; threshold_seconds: number | null;
+  required_seconds: number; watched_after_seconds: number;
+  counted_at: string | null; confirmed_at: string | null; refunded_at: string | null;
+}
+export interface DailyViewReport {
+  day: string; live: boolean; available_days: string[];
+  totals: { counted: number; confirmed: number; given_back: number; pending: number; offline_or_old_app: number; students: number; device_switches: number };
+  fast_views: { user_id: string; name: string | null; phone: string | null; chapter_id: number; chapter: string | null; views: number; devices: number; first_at: string; last_at: string }[];
+  device_switches: { user_id: string; name: string | null; phone: string | null; switches: number; ips: number }[];
+}
+export const viewReportsApi = {
+  daily: (day?: string) => get<{ data: DailyViewReport }>(`/v1/reports/views-daily${day ? `?day=${day}` : ''}`),
+};
 export const studentInsightsApi = {
   devices: (studentId: string) => get<{ data: StudentDevices }>(`/v1/student/${studentId}/devices`),
   views: (studentId: string) => get<{ data: StudentViews }>(`/v1/student/${studentId}/views`),

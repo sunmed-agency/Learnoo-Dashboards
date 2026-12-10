@@ -122,7 +122,51 @@ export default function ViewsTab({ studentId, views, isLoading, isError, canMana
             </table>
           </div>
         )}
-        <p className="border-t border-[#F3F4F6] px-4 py-2.5 text-[12px] text-[#6B7280]">{tr('المشاهدة بتتحسب لما الطالب يتفرج على مدة الدرس من الفيديو نفسه (التقديم مش بيتحسب، والسرعة مش بتفرق)، حتى لو على كذا مرة. وقت المشاهدة وآخر دقيقة بيتسجّلوا من 23 نوفمبر 2026.', 'A view counts once the student has played the lesson minutes of the video itself (skipping does not count, speed does not matter), across openings. Watch time and last position are recorded from 23 Nov 2026.')}</p>
+        <p className="border-t border-[#F3F4F6] px-4 py-2.5 text-[12px] text-[#6B7280]">{tr('المشاهدة بتتحسب لما الفيديو يوصل لنقطة الحساب، وبتفضل محسوبة لو الطالب كمّل 5 دقايق فرجة فعلية بعدها. لو الفتحة اتقفلت قبل كده بترجعله لوحده ويوصله إشعار. لو قفل وفتح تاني على نفس الجهاز خلال 10 دقايق بتكمّل نفس المشاهدة. جهاز واحد بس يشغّل في نفس الوقت.', 'A view counts when the video reaches the counting point and stays once the student watches 5 more minutes. If the opening closes sooner it is given back automatically with a notification. Reopening on the same device within 10 minutes carries on the same view. One device plays at a time.')}</p>
+      </Card>
+
+      <Card title={tr('سجل المشاهدات', 'View log')} icon={Eye}>
+        {(views.events ?? []).length === 0 ? (
+          <EmptyState>{tr('مفيش مشاهدات متسجّلة للطالب ده لسه (السجل بيبدأ من 10 ديسمبر 2026)', 'No views logged for this student yet (the log starts on 10 Dec 2026)')}</EmptyState>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px]">
+              <thead>
+                <tr>
+                  <th className={thClass}>{tr('الوقت', 'Time')}</th>
+                  <th className={thClass}>{tr('الدرس', 'Lesson')}</th>
+                  <th className={thClass}>{tr('الحالة', 'Status')}</th>
+                  <th className={thClass}>{tr('اتحسبت عند', 'Counted at')}</th>
+                  <th className={thClass}>{tr('اتفرج بعدها', 'Watched after')}</th>
+                  <th className={thClass}>{tr('الجهاز', 'Device')}</th>
+                  <th className={thClass}>IP</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(views.events ?? []).map((e) => {
+                  const status = e.source === 'legacy'
+                    ? { label: tr('أوفلاين / إصدار قديم', 'Offline / old app'), cls: 'bg-slate-100 text-slate-700' }
+                    : e.status === 'refunded'
+                      ? { label: tr('رجعت للطالب', 'Given back'), cls: 'bg-amber-50 text-amber-700' }
+                      : e.status === 'pending'
+                        ? { label: tr('مستنية 5 دقايق', 'Waiting 5 min'), cls: 'bg-blue-50 text-blue-700' }
+                        : { label: tr('محسوبة', 'Counted'), cls: 'bg-emerald-50 text-emerald-700' };
+                  return (
+                    <tr key={e.id} className="border-t border-[#F3F4F6]">
+                      <td className={tdClass}><span dir="ltr" className="text-[13px]">{e.counted_at ? new Date(e.counted_at).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</span></td>
+                      <td className={tdClass}><span className="text-[13px] font-semibold text-[#111827]">{e.chapter || '—'}</span></td>
+                      <td className={tdClass}><span className={`rounded-lg px-2 py-1 text-[12px] font-bold ${status.cls}`}>{status.label}</span></td>
+                      <td className={tdClass}><span dir="ltr" className="text-[13px]">{e.position_seconds != null ? formatClock(e.position_seconds) : '—'}</span></td>
+                      <td className={tdClass}><span dir="ltr" className="text-[13px]">{e.source === 'legacy' ? '—' : `${formatClock(e.watched_after_seconds)} / ${formatClock(e.required_seconds)}`}</span></td>
+                      <td className={tdClass}><span className="text-[13px]" title={e.user_agent ?? undefined}>{e.device ?? '—'}</span></td>
+                      <td className={tdClass}><span dir="ltr" className="text-[12px] text-[#6B7280]">{e.ip ?? '—'}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
       <Card title={tr('سجل الزيادة والتقليل', 'Adjustments log')} icon={History}>

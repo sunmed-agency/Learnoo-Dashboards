@@ -34,6 +34,7 @@ import { toast } from "sonner";
 import { useDebouncedCallback } from "use-debounce";
 import SearchBox from "./SearchBox";
 import StudentAppMenu from "./StudentAppMenu";
+import SubjectLinksMenu from "./SubjectLinksMenu";
 import { useTx } from '@/src/lib/ui-text';
 
 type DropdownType = "language" | "notifications" | "profile" | null;
@@ -203,6 +204,8 @@ export default function Navbar({
 
       <div className="ms-1 flex shrink-0 items-center gap-1.5 sm:ms-4 sm:gap-3">
         <StudentAppMenu />
+
+        <SubjectLinksMenu />
 
         {/* One tap switches to the other language (like the landing and sign-in pages) */}
         <button

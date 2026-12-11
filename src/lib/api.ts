@@ -1377,6 +1377,11 @@ export const searchApi = {
  * speaks the same endpoints but types the payload as `PlatformNotification`
  * and adds the admin-only `send`.
  */
+/** The student's enrolled courses with their `social-links` (the header's "subject links"). */
+export const studentSubjectLinksApi = {
+  courses: () => get<{ data?: Course[] }>('/v1/course', { activated: 1, light: 1 }),
+};
+
 export const studentNotificationsApi = {
   list: (params?: { page?: number }) =>
     get<StudentNotificationListResponse>('/v1/notifications', params),

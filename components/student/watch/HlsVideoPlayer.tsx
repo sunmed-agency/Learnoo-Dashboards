@@ -191,6 +191,29 @@ function parseHlsQualityLevelsFromManifest(
 }
 
 /**
+ * The quality a student picked in the gear menu stays their choice for every lesson
+ * (e.g. 240p on a weak connection) until they pick "Auto" again.
+ */
+const SAVED_QUALITY_KEY = 'learnoo.videoQuality';
+
+function readSavedQuality(): string | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage.getItem(SAVED_QUALITY_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function saveQuality(value: string): void {
+  try {
+    if (value === 'auto') window.localStorage.removeItem(SAVED_QUALITY_KEY);
+    else window.localStorage.setItem(SAVED_QUALITY_KEY, value);
+  } catch {
+    // Private mode or storage full: the choice lasts for this lesson only.
+  }
+}
+
+/**
  * Product requirement: the gear menu always offers every common quality from
  * 1080p (1920×1080) down to 144p, whether or not the video has a rendition at
  * that height (and even when it has a single one). Picking an unavailable
@@ -610,8 +633,10 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
           }
           setAutoQualityEnabled(true);
           setSelectedQuality('auto');
+          saveQuality('auto');
           return;
         }
+        if (typeof value === 'string') saveQuality(value);
 
         const opt = qualityOptions.find((q) => q.id === value || q.label === value);
         if (
@@ -1180,6 +1205,16 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
           const merged = buildMergedQualityOptions(rawLevels);
           setQualityOptions(merged);
           setAutoQualityEnabled(hls.autoLevelEnabled);
+
+          // The student's saved quality (e.g. 240p) plays from the start of every lesson.
+          const saved = readSavedQuality();
+          const savedOption = saved ? merged.find((q) => q.id === saved) : undefined;
+          if (savedOption && typeof savedOption.realLevelIndex === 'number' && hls.levels[savedOption.realLevelIndex]) {
+            hls.startLevel = savedOption.realLevelIndex;
+            hls.currentLevel = savedOption.realLevelIndex;
+            setAutoQualityEnabled(false);
+            setSelectedQuality(savedOption.id);
+          }
 
           logVideoState(video, 'on MANIFEST_PARSED');
         });

@@ -3,6 +3,20 @@
 export const HOME_SECTIONS = ['continue_watching', 'subjects', 'latest_posts', 'latest_exams', 'live_classes', 'notes', 'libraries'] as const;
 export type HomeSection = (typeof HOME_SECTIONS)[number];
 
+/** Course page tabs, in the platform's order; a hidden one is left out of the list sent. */
+export const COURSE_TABS = ['lectures', 'exams', 'community', 'live', 'notes', 'library'] as const;
+export type CourseTab = (typeof COURSE_TABS)[number];
+
+/** Newer parts of the app that can be turned off without a store release. */
+export const APP_FEATURES = ['social_links', 'lesson_tabs', 'exam_sections', 'countdown_tiles', 'background_downloads'] as const;
+export type AppFeature = (typeof APP_FEATURES)[number];
+
+/** The profile's "contact us" buttons; an empty link hides its button. */
+export const CONTACT_LINKS = ['whatsapp', 'telegram', 'website', 'facebook'] as const;
+export type ContactLink = (typeof CONTACT_LINKS)[number];
+const LINK_PATTERN = /^https?:\/\/\S+$/i;
+export const LINK_MAX = 500;
+
 export const SPEED_OPTIONS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
 export const TEXT_LANGUAGES = ['ar', 'en'] as const;
 export type TextLanguage = (typeof TEXT_LANGUAGES)[number];
@@ -14,6 +28,10 @@ export interface AppConfig {
   protection: { capture_check_seconds: number; app_scan_seconds: number; watermark_move_seconds: number };
   auth: { otp_resend_seconds: number };
   home: { sections: string[] };
+  limits?: Partial<Record<'continue_watching' | 'latest_exams' | 'latest_posts' | 'libraries' | 'live_classes', number>>;
+  course?: { tabs: string[] };
+  features?: Partial<Record<AppFeature, boolean>>;
+  contact?: Partial<Record<ContactLink, string | null>>;
   texts: Record<TextLanguage, Record<string, string>>;
 }
 
@@ -25,7 +43,16 @@ export const NUMBER_FIELDS = {
   'protection.app_scan_seconds': { min: 2, max: 60 },
   'protection.watermark_move_seconds': { min: 3, max: 120 },
   'auth.otp_resend_seconds': { min: 20, max: 600 },
+  'limits.continue_watching': { min: 1, max: 30 },
+  'limits.latest_exams': { min: 1, max: 20 },
+  'limits.latest_posts': { min: 1, max: 20 },
+  'limits.libraries': { min: 1, max: 30 },
+  'limits.live_classes': { min: 1, max: 20 },
 } as const;
+/** What the app shows when the server has no value yet. */
+const NUMBER_DEFAULTS: Partial<Record<string, number>> = {
+  'limits.continue_watching': 10, 'limits.latest_exams': 3, 'limits.latest_posts': 3, 'limits.libraries': 5, 'limits.live_classes': 3,
+};
 export type NumberField = keyof typeof NUMBER_FIELDS;
 export const NUMBER_FIELD_KEYS = Object.keys(NUMBER_FIELDS) as NumberField[];
 
@@ -50,6 +77,9 @@ export interface AppConfigForm {
   speeds: number[];
   sleepTimerMinutes: number[];
   sections: { name: HomeSection; visible: boolean }[];
+  courseTabs: { name: CourseTab; visible: boolean }[];
+  features: Record<AppFeature, boolean>;
+  contact: Record<ContactLink, string>;
   texts: Record<TextLanguage, TextRow[]>;
 }
 
@@ -65,11 +95,16 @@ export function isValidTextKey(key: string): boolean {
 
 function readNumber(config: AppConfig, field: NumberField): number {
   const [group, name] = field.split('.');
-  return Number((config as unknown as Record<string, Record<string, unknown>>)[group]?.[name]);
+  const value = (config as unknown as Record<string, Record<string, unknown> | undefined>)[group]?.[name];
+  return value === undefined || value === null ? Number(NUMBER_DEFAULTS[field]) : Number(value);
 }
 
 function isHomeSection(name: unknown): name is HomeSection {
   return typeof name === 'string' && (HOME_SECTIONS as readonly string[]).includes(name);
+}
+
+function isCourseTab(name: unknown): name is CourseTab {
+  return typeof name === 'string' && (COURSE_TABS as readonly string[]).includes(name);
 }
 
 function textRows(map: unknown): TextRow[] {
@@ -98,6 +133,16 @@ export function appConfigToForm(config: AppConfig): AppConfigForm {
       ...visible.map((name) => ({ name, visible: true })),
       ...HOME_SECTIONS.filter((name) => !visible.includes(name)).map((name) => ({ name, visible: false })),
     ],
+    courseTabs: (() => {
+      const shownTabs = (config.course?.tabs ?? []).filter(isCourseTab);
+      const visibleTabs = shownTabs.length > 0 ? shownTabs : [...COURSE_TABS];
+      return [
+        ...visibleTabs.map((name) => ({ name, visible: true })),
+        ...COURSE_TABS.filter((name) => !visibleTabs.includes(name)).map((name) => ({ name, visible: false })),
+      ];
+    })(),
+    features: Object.fromEntries(APP_FEATURES.map((name) => [name, config.features?.[name] !== false])) as Record<AppFeature, boolean>,
+    contact: Object.fromEntries(CONTACT_LINKS.map((name) => [name, config.contact?.[name] ?? ''])) as Record<ContactLink, string>,
     texts: { ar: textRows(config.texts?.ar), en: textRows(config.texts?.en) },
   };
 }
@@ -105,6 +150,8 @@ export function appConfigToForm(config: AppConfig): AppConfigForm {
 export type AppConfigErrorCode =
   | 'numberRange'
   | 'sectionsEmpty'
+  | 'tabsEmpty'
+  | 'linkInvalid'
   | 'sleepTimerEmpty'
   | 'messageTooLong'
   | 'textKeyInvalid'
@@ -132,6 +179,11 @@ export function appConfigFormErrors(form: AppConfigForm): Record<string, AppConf
     if (!/^\d+$/.test(raw) || value < min || value > max) errors[field] = 'numberRange';
   }
   if (!form.sections.some((section) => section.visible)) errors['home.sections'] = 'sectionsEmpty';
+  if (!form.courseTabs.some((tab) => tab.visible)) errors['course.tabs'] = 'tabsEmpty';
+  for (const name of CONTACT_LINKS) {
+    const link = form.contact[name].trim();
+    if (link !== '' && (link.length > LINK_MAX || !LINK_PATTERN.test(link))) errors[`contact.${name}`] = 'linkInvalid';
+  }
   if (form.sleepTimerMinutes.length === 0) errors['player.sleep_timer_minutes'] = 'sleepTimerEmpty';
   for (const field of ['message_ar', 'message_en'] as const) {
     if (form.maintenance[field].trim().length > MAINTENANCE_MESSAGE_MAX) errors[`maintenance.${field}`] = 'messageTooLong';
@@ -183,6 +235,16 @@ export function appConfigPayload(form: AppConfigForm): AppConfigPayload {
     },
     auth: { otp_resend_seconds: number('auth.otp_resend_seconds') },
     home: { sections: form.sections.filter((section) => section.visible).map((section) => section.name) },
+    limits: {
+      continue_watching: number('limits.continue_watching'),
+      latest_exams: number('limits.latest_exams'),
+      latest_posts: number('limits.latest_posts'),
+      libraries: number('limits.libraries'),
+      live_classes: number('limits.live_classes'),
+    },
+    course: { tabs: form.courseTabs.filter((tab) => tab.visible).map((tab) => tab.name) },
+    features: { ...form.features },
+    contact: Object.fromEntries(CONTACT_LINKS.map((name) => [name, form.contact[name].trim() || null])) as Record<ContactLink, string | null>,
     texts: { ar: texts('ar'), en: texts('en') },
   };
 }

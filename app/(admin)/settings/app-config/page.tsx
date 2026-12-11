@@ -9,6 +9,9 @@ import SettingsSection from '@/components/settings/SettingsSection';
 import { useAppConfig, useSaveAppConfig } from '@/src/hooks';
 import { ApiError, getApiErrorMessage } from '@/src/lib/api';
 import {
+  APP_FEATURES,
+  CONTACT_LINKS,
+  LINK_MAX,
   LIST_MAX,
   MAINTENANCE_MESSAGE_MAX,
   NUMBER_FIELDS,
@@ -166,6 +169,15 @@ export default function AppConfigSettingsPage() {
     edit({ ...form, sections }, 'home.sections');
   };
 
+  const moveTab = (index: number, step: -1 | 1) => {
+    if (!form) return;
+    const target = index + step;
+    if (target < 0 || target >= form.courseTabs.length) return;
+    const courseTabs = [...form.courseTabs];
+    [courseTabs[index], courseTabs[target]] = [courseTabs[target], courseTabs[index]];
+    edit({ ...form, courseTabs }, 'course.tabs');
+  };
+
   const setRows = (language: TextLanguage, rows: TextRow[], ...touched: string[]) => {
     if (!form) return;
     edit({ ...form, texts: { ...form.texts, [language]: rows } }, `texts.${language}`, ...touched);
@@ -306,6 +318,98 @@ export default function AppConfigSettingsPage() {
               })}
             </ol>
             <div className="mt-3"><ErrorLines messages={errorsOf('home.sections')} /></div>
+          </SettingsSection>
+
+          {/* How many items each home section shows */}
+          <SettingsSection title={t('limits.title')}>
+            <p className="text-[13px] text-[#6B7280] -mt-3 mb-5">{t('limits.description')}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {(['continue_watching', 'latest_exams', 'latest_posts', 'libraries', 'live_classes'] as const).map((name) => (
+                <React.Fragment key={name}>{numberField(`limits.${name}` as NumberField, t(`home.sections.${name}`), t('limits.help'))}</React.Fragment>
+              ))}
+            </div>
+          </SettingsSection>
+
+          {/* Course page tabs */}
+          <SettingsSection title={t('courseTabs.title')}>
+            <p className="text-[13px] text-[#6B7280] -mt-3 mb-5">{t('courseTabs.description')}</p>
+            <ol className="space-y-2">
+              {form.courseTabs.map((tab, index) => {
+                const name = t(`courseTabs.tabs.${tab.name}`);
+                return (
+                  <li
+                    key={tab.name}
+                    className={`flex items-center gap-3 rounded-xl border px-3 py-2.5 ${tab.visible ? 'border-[#EEEEEE] bg-white' : 'border-dashed border-[#E5E7EB] bg-[#F9FAFB]'}`}
+                  >
+                    <span className="w-6 text-center text-[13px] font-semibold text-[#9CA3AF]" aria-hidden="true">{index + 1}</span>
+                    <span className={`flex-1 text-[14px] font-medium ${tab.visible ? 'text-[#111827]' : 'text-[#9CA3AF]'}`}>
+                      {name}
+                      {!tab.visible && <span className="ms-2 text-[12px] font-normal">({t('home.hidden')})</span>}
+                    </span>
+                    <button type="button" className={iconButtonClass} disabled={index === 0} onClick={() => moveTab(index, -1)} aria-label={t('home.moveUp', { name })} title={t('home.moveUp', { name })}>
+                      <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button type="button" className={iconButtonClass} disabled={index === form.courseTabs.length - 1} onClick={() => moveTab(index, 1)} aria-label={t('home.moveDown', { name })} title={t('home.moveDown', { name })}>
+                      <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <Switch
+                      checked={tab.visible}
+                      label={t('home.toggle', { name })}
+                      onChange={() => edit({ ...form, courseTabs: form.courseTabs.map((item) => (item.name === tab.name ? { ...item, visible: !item.visible } : item)) }, 'course.tabs')}
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="mt-3"><ErrorLines messages={errorsOf('course.tabs')} /></div>
+          </SettingsSection>
+
+          {/* Switches for newer parts of the app */}
+          <SettingsSection title={t('features.title')}>
+            <p className="text-[13px] text-[#6B7280] -mt-3 mb-5">{t('features.description')}</p>
+            <div className="space-y-4">
+              {APP_FEATURES.map((name) => (
+                <div key={name} className="flex items-start gap-4">
+                  <Switch
+                    checked={form.features[name]}
+                    labelledBy={`app-config-feature-${name}`}
+                    onChange={() => edit({ ...form, features: { ...form.features, [name]: !form.features[name] } }, `features.${name}`)}
+                  />
+                  <div>
+                    <p id={`app-config-feature-${name}`} className="text-[14px] font-medium text-[#111827]">{t(`features.${name}.label`)}</p>
+                    <p className="text-[13px] text-[#6B7280] mt-1">{t(`features.${name}.description`)}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </SettingsSection>
+
+          {/* Contact links on the student profile */}
+          <SettingsSection title={t('contact.title')}>
+            <p className="text-[13px] text-[#6B7280] -mt-3 mb-5">{t('contact.description')}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {CONTACT_LINKS.map((name) => {
+                const id = `app-config-contact-${name}`;
+                const errors = errorsOf(`contact.${name}`);
+                return (
+                  <div key={name} className="grid grid-cols-1 gap-1.5">
+                    <label htmlFor={id} className={labelClass}>{t(`contact.${name}`)}</label>
+                    <input
+                      id={id}
+                      type="url"
+                      dir="ltr"
+                      maxLength={LINK_MAX}
+                      placeholder="https://"
+                      value={form.contact[name]}
+                      onChange={(e) => edit({ ...form, contact: { ...form.contact, [name]: e.target.value } }, `contact.${name}`)}
+                      aria-invalid={errors.length > 0}
+                      className={`${inputClass} ${errors.length > 0 ? 'border-red-500' : 'border-[#EEEEEE]'}`}
+                    />
+                    <ErrorLines messages={errors} />
+                  </div>
+                );
+              })}
+            </div>
           </SettingsSection>
 
           {/* Player */}

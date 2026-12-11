@@ -203,7 +203,9 @@
       "textKeyDuplicate": "This key is repeated.",
       "textEmpty": "Write the text, or remove the row.",
       "textTooLong": "The text must not be longer than {max} characters.",
-      "textsTooMany": "At most {max} texts can be replaced per language."
+      "textsTooMany": "At most {max} texts can be replaced per language.",
+      "tabsEmpty": "Keep at least one tab visible.",
+      "linkInvalid": "Enter a full link starting with https://"
     },
     "invalid": "Check the highlighted fields.",
     "saved": "App settings saved.",
@@ -214,7 +216,56 @@
     "reset": "Reset to defaults",
     "resetConfirm": "Reset every app setting to its default? Maintenance mode will be turned off and all replaced texts will be removed. This applies immediately.",
     "resetDone": "App settings were reset to the defaults.",
-    "resetFailed": "Could not reset the app settings."
+    "resetFailed": "Could not reset the app settings.",
+    "limits": {
+      "title": "Items on the home page",
+      "description": "How many items each section of the app home page shows.",
+      "help": "Number of items."
+    },
+    "courseTabs": {
+      "title": "Course page tabs",
+      "description": "The order of the tabs on the app course page, and which are hidden.",
+      "tabs": {
+        "lectures": "Lectures & files",
+        "exams": "Exams",
+        "community": "Community",
+        "live": "Live",
+        "notes": "Notes",
+        "library": "Library"
+      }
+    },
+    "features": {
+      "title": "App features",
+      "description": "Turn any of these off without an app update if it causes a problem.",
+      "social_links": {
+        "label": "Subject links",
+        "description": "A home icon that opens the social links of every subject the student is enrolled in."
+      },
+      "lesson_tabs": {
+        "label": "Lessons and discussions tabs",
+        "description": "Under the video: the lecture lessons list and the discussions."
+      },
+      "exam_sections": {
+        "label": "Exam sections",
+        "description": "The section image shows above each of its questions."
+      },
+      "countdown_tiles": {
+        "label": "Countdown tiles",
+        "description": "Days, hours, minutes and seconds in tiles for exams and live sessions."
+      },
+      "background_downloads": {
+        "label": "Background downloads",
+        "description": "Lesson downloads continue in the background and resume where they stopped."
+      }
+    },
+    "contact": {
+      "title": "\"Contact us\" links",
+      "description": "The buttons on the student profile. An empty link hides its button.",
+      "whatsapp": "WhatsApp",
+      "telegram": "Telegram",
+      "website": "Website",
+      "facebook": "Facebook"
+    }
   },
   "videoSleepSettings": {
     "label": "Video screen sleep interval (minutes)",

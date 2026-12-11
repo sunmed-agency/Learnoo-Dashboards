@@ -12,6 +12,7 @@
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@jitsi/react-sdk": "^1.4.4",
+    "@livekit/components-react": "^2.9.26",
     "@pdf-lib/fontkit": "^1.1.1",
     "@tanstack/react-query": "^5.99.0",
     "@tanstack/react-query-devtools": "^5.99.0",
@@ -22,6 +23,7 @@
     "html2canvas": "^1.4.1",
     "js-cookie": "^3.0.8",
     "laravel-echo": "^2.3.4",
+    "livekit-client": "^2.26.3",
     "lucide-react": "^1.7.0",
     "next": "^16.3.4",
     "next-intl": "^4.14.2",

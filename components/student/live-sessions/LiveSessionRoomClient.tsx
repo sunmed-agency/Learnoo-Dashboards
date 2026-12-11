@@ -29,6 +29,10 @@ import { useMemo, useRef, useState } from "react";
 import { liveMeetingBranding, liveWhiteboardConfig, JITSI_DOMAIN, getJitsiRoomName } from "@/src/lib/jitsi";
 import LiveMeetingStage from "@/components/live-sessions/LiveMeetingStage";
 import { useLiveJoin } from "@/src/hooks/useLiveJoin";
+import dynamic from "next/dynamic";
+
+// The Learnoo live room on LiveKit, loaded only when a session opens.
+const LiveKitMeeting = dynamic(() => import("@/components/live/LiveKitMeeting"), { ssr: false });
 
 interface JitsiExternalApi {
   executeCommand: (command: string, ...args: unknown[]) => void;
@@ -73,6 +77,7 @@ export default function LiveSessionRoomClient({
 
   // Whiteboard and meeting state
   const [isWhiteboardOpen, setIsWhiteboardOpen] = useState(false);
+  const [liveKitOpen, setLiveKitOpen] = useState(false);
   const [isConferenceJoined, setIsConferenceJoined] = useState(false);
   const [isAudioMuted, setIsAudioMuted] = useState(true);
   const [isHandRaised, setIsHandRaised] = useState(false);
@@ -177,8 +182,8 @@ export default function LiveSessionRoomClient({
       {/* Live — Jitsi embed */}
       {liveView ? (
         <section className="flex flex-col gap-3">
-          {/* Live Interaction Tools (Raise Hand & Live Chat) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-white px-4 py-3 sm:px-6 shadow-sm">
+          {/* Live Interaction Tools (Raise Hand & Live Chat) — Jitsi only; LiveKit has its own bar */}
+          <div className={`${join.data?.provider === "livekit" ? "hidden" : "flex"} flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-color)] bg-white px-4 py-3 sm:px-6 shadow-sm`}>
             <div className="flex items-center gap-2.5">
               <span className="relative flex size-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -269,6 +274,20 @@ export default function LiveSessionRoomClient({
                     <p className="text-sm">{isRtl ? "جارٍ تجهيز المحاضرة المباشرة…" : "Preparing the live session…"}</p>
                   )}
                 </div>
+              ) : join.data.provider === "livekit" ? (
+                // Full screen like a meeting app; leaving goes back to this page.
+                liveKitOpen ? (
+                  <div className="fixed inset-0 z-[70] bg-[#0B1220]">
+                    <LiveKitMeeting roomId={room.id} initial={join.data} onExit={() => { setLiveKitOpen(false); join.retry(); }} />
+                  </div>
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-900 p-6 text-center text-white">
+                    <p className="text-lg font-bold">{title}</p>
+                    <button type="button" onClick={() => setLiveKitOpen(true)} className="rounded-xl bg-[var(--primary)] px-6 py-3 text-base font-bold">
+                      {isRtl ? "ادخل المحاضرة المباشرة" : "Join the live session"}
+                    </button>
+                  </div>
+                )
               ) : <LiveMeetingStage chatOpen={isChatOpen} whiteboardOpen={isWhiteboardOpen}><JitsiMeeting
                 domain={join.data.domain || JITSI_DOMAIN}
                 roomName={jitsiRoomName}

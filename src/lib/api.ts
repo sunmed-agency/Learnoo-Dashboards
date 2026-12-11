@@ -1017,16 +1017,83 @@ export const liveRoomsApi = {
   delete: (id: number) => del<ApiResponse<LiveRoom>>(`/v1/live-room/${id}`),
 
   /** The only way into a live session: the room plus a signed token for the Jitsi server. */
-  join: (id: number | string) => post<{ data: LiveJoin }>(`/v1/live-room/${id}/join`),
+  join: (id: number | string, breakout?: number | null) =>
+    post<{ data: LiveJoin }>(`/v1/live-room/${id}/join`, breakout ? { breakout } : undefined),
+
+  // Inside a LiveKit session: the host controls and what students read.
+  start: (id: number | string) => post<{ data: LiveState }>(`/v1/live-room/${id}/start`),
+  end: (id: number | string) => post<{ data: LiveState }>(`/v1/live-room/${id}/end`),
+  settings: (id: number | string, data: { enable_chat?: boolean; waiting_room?: boolean }) =>
+    post<{ data: LiveState }>(`/v1/live-room/${id}/settings`, data),
+  speak: (id: number | string, userId: string, allow: boolean) =>
+    post<{ data: unknown }>(`/v1/live-room/${id}/participants/${userId}/speak`, { allow }),
+  admit: (id: number | string, userId: string) => post<{ data: unknown }>(`/v1/live-room/${id}/participants/${userId}/admit`),
+  admitAll: (id: number | string) => post<{ data: unknown }>(`/v1/live-room/${id}/admit-all`),
+  muteAll: (id: number | string) => post<{ data: unknown }>(`/v1/live-room/${id}/mute-all`),
+  removeParticipant: (id: number | string, userId: string, block = true) =>
+    post<{ data: unknown }>(`/v1/live-room/${id}/participants/${userId}/remove`, { block }),
+  recordingStart: (id: number | string) => post<{ data: LiveState }>(`/v1/live-room/${id}/recording/start`),
+  recordingStop: (id: number | string) => post<{ data: LiveState }>(`/v1/live-room/${id}/recording/stop`),
+  attendance: (id: number | string) => get<{ data: LiveAttendanceRow[] }>(`/v1/live-room/${id}/attendance`),
+  polls: (id: number | string) => get<{ data: LivePoll[] }>(`/v1/live-room/${id}/polls`),
+  pollCreate: (id: number | string, question: string, options: string[]) =>
+    post<{ data: LivePoll }>(`/v1/live-room/${id}/polls`, { question, options }),
+  pollClose: (id: number | string, pollId: number) => post<{ data: LivePoll }>(`/v1/live-room/${id}/polls/${pollId}/close`),
+  pollAnswer: (id: number | string, pollId: number, option: number) =>
+    post<{ data: LivePoll }>(`/v1/live-room/${id}/polls/${pollId}/answer`, { option }),
+  breakoutsOpen: (id: number | string, rooms: { name: string; user_ids: string[] }[]) =>
+    post<{ data: LiveState }>(`/v1/live-room/${id}/breakouts`, { rooms }),
+  breakoutsClose: (id: number | string) => del<{ data: LiveState }>(`/v1/live-room/${id}/breakouts`),
+  myBreakout: (id: number | string) => get<{ data: { number: number; name: string } | null }>(`/v1/live-room/${id}/breakout`),
+  recordings: (id: number | string) => get<{ data: LiveRecording[] }>(`/v1/live-room/${id}/recordings`),
 };
 
+/** Jitsi answers with domain + jwt; LiveKit with url + token and the session rules. */
 export interface LiveJoin {
-  domain: string;
+  provider?: 'jitsi' | 'livekit';
   room: string;
-  jwt: string | null;
-  expires_at: string | null;
   moderator: boolean;
   enable_chat: boolean;
+  // Jitsi
+  domain?: string;
+  jwt?: string | null;
+  expires_at?: string | null;
+  // LiveKit
+  url?: string;
+  token?: string;
+  identity?: string;
+  name?: string;
+  role?: 'host' | 'student';
+  waiting?: boolean;
+  can_speak?: boolean;
+  breakout?: number | null;
+  waiting_room?: boolean;
+  started?: boolean;
+  watermark?: string | null;
+}
+
+export interface LiveState {
+  started: boolean;
+  ended: boolean;
+  enable_chat: boolean;
+  waiting_room: boolean;
+  recording: boolean;
+  breakouts: { number: number; name: string; user_ids: string[] }[];
+}
+
+export interface LiveAttendanceRow {
+  user_id: string; name: string; phone: string | null; student_code: string | null; host: boolean;
+  first_joined_at: string | null; last_left_at: string | null; joins: number; seconds: number;
+  in_room: boolean; blocked: boolean; can_speak: boolean; admitted: boolean;
+}
+
+export interface LivePoll {
+  id: number; question: string; options: string[]; is_open: boolean; my_answer: number | null;
+  counts: number[] | null; total: number | null; created_at: string | null;
+}
+
+export interface LiveRecording {
+  id: number; status: string; published: boolean; started_at: string | null; duration_seconds: number | null; size: number | null;
 }
 
 // ============================================

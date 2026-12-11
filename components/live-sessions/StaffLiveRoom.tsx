@@ -12,6 +12,10 @@ import LiveMeetingStage from './LiveMeetingStage';
 import { liveMeetingBranding, liveWhiteboardConfig, JITSI_DOMAIN, getJitsiRoomName, getJitsiAppUrl } from '@/src/lib/jitsi';
 import { useTx } from '@/src/lib/ui-text';
 import { useLiveJoin } from '@/src/hooks/useLiveJoin';
+import dynamic from 'next/dynamic';
+
+// The Learnoo live room on LiveKit, loaded only when a session opens.
+const LiveKitMeeting = dynamic(() => import('@/components/live/LiveKitMeeting'), { ssr: false });
 
 export default function StaffLiveRoom({ roomId, basePath, onClose }: { roomId: string; basePath: string; onClose: () => void }) {
   const tx = useTx();
@@ -56,6 +60,10 @@ export default function StaffLiveRoom({ roomId, basePath, onClose }: { roomId: s
         <Loader2 className="w-10 h-10 animate-spin text-[#2563EB]" />
       </div>
     );
+  }
+
+  if (join.status === 'ready' && join.data.provider === 'livekit') {
+    return <div className="h-full w-full"><LiveKitMeeting roomId={roomId} initial={join.data} onExit={handleReadyToClose} /></div>;
   }
 
   if (!liveRoom) return <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-900 text-white"><p>الجلسة غير متاحة</p><button onClick={handleReadyToClose}>العودة إلى الجلسات</button></div>;

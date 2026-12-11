@@ -25,8 +25,9 @@ export function getJitsiRoomName(roomId: string | number): string {
   return `learnooroom${cleanId}`;
 }
 
-export function getJitsiAppUrl(roomId: string | number, displayName: string, android = false) {
-  const meeting = `${JITSI_DOMAIN}/${getJitsiRoomName(roomId)}#userInfo.displayName=${encodeURIComponent(JSON.stringify(displayName))}`;
+/** `jwt` is the token from the join endpoint; the server refuses anyone without one. */
+export function getJitsiAppUrl(roomId: string | number, displayName: string, android = false, jwt?: string) {
+  const meeting = `${JITSI_DOMAIN}/${getJitsiRoomName(roomId)}${jwt ? `?jwt=${jwt}` : ""}#userInfo.displayName=${encodeURIComponent(JSON.stringify(displayName))}`;
   return android ? `intent://${meeting}#Intent;scheme=org.jitsi.meet;package=org.jitsi.meet;end` : `org.jitsi.meet://${meeting}`;
 }
 

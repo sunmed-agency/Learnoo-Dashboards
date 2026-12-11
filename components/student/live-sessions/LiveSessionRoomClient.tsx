@@ -28,6 +28,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { liveMeetingBranding, liveWhiteboardConfig, JITSI_DOMAIN, getJitsiRoomName } from "@/src/lib/jitsi";
 import LiveMeetingStage from "@/components/live-sessions/LiveMeetingStage";
+import { useLiveJoin } from "@/src/hooks/useLiveJoin";
 
 interface JitsiExternalApi {
   executeCommand: (command: string, ...args: unknown[]) => void;
@@ -65,7 +66,9 @@ export default function LiveSessionRoomClient({
     null;
   const showRecording = ended && !!recordingUrl;
 
-  const jitsiRoomName = getJitsiRoomName(room.id);
+  // The Jitsi server only admits people with a token from the join endpoint.
+  const join = useLiveJoin(room.id, liveView);
+  const jitsiRoomName = join.data?.room ?? getJitsiRoomName(room.id);
   const displayName = studentName?.trim() || "Student";
 
   // Whiteboard and meeting state
@@ -253,9 +256,23 @@ export default function LiveSessionRoomClient({
                 </div>
               ) : null}
 
-              <LiveMeetingStage chatOpen={isChatOpen} whiteboardOpen={isWhiteboardOpen}><JitsiMeeting
-                domain={JITSI_DOMAIN}
+              {join.status !== "ready" ? (
+                <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-900 p-6 text-center text-white">
+                  {join.status === "refused" ? (
+                    <>
+                      <p className="max-w-md text-sm sm:text-base">{join.error.message}</p>
+                      <button type="button" onClick={join.retry} className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-bold">
+                        {isRtl ? "حاول تاني" : "Try again"}
+                      </button>
+                    </>
+                  ) : (
+                    <p className="text-sm">{isRtl ? "جارٍ تجهيز المحاضرة المباشرة…" : "Preparing the live session…"}</p>
+                  )}
+                </div>
+              ) : <LiveMeetingStage chatOpen={isChatOpen} whiteboardOpen={isWhiteboardOpen}><JitsiMeeting
+                domain={join.data.domain || JITSI_DOMAIN}
                 roomName={jitsiRoomName}
+                jwt={join.data.jwt ?? undefined}
                 configOverwrite={{
                   startWithAudioMuted: true,
                   startWithVideoMuted: true,
@@ -386,7 +403,7 @@ export default function LiveSessionRoomClient({
                   title={isRtl ? "السبورة التفاعلية للعرض فقط" : "Whiteboard is view-only"}
                 />
               ) : null}
-              </LiveMeetingStage>
+              </LiveMeetingStage>}
             </div>
           </div>
         </section>

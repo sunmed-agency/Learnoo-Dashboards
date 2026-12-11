@@ -11,6 +11,7 @@ import LocalSessionRecording from './LocalSessionRecording';
 import LiveMeetingStage from './LiveMeetingStage';
 import { liveMeetingBranding, liveWhiteboardConfig, JITSI_DOMAIN, getJitsiRoomName, getJitsiAppUrl } from '@/src/lib/jitsi';
 import { useTx } from '@/src/lib/ui-text';
+import { useLiveJoin } from '@/src/hooks/useLiveJoin';
 
 export default function StaffLiveRoom({ roomId, basePath, onClose }: { roomId: string; basePath: string; onClose: () => void }) {
   const tx = useTx();
@@ -23,7 +24,9 @@ export default function StaffLiveRoom({ roomId, basePath, onClose }: { roomId: s
     ? `${userData.attributes.first_name} ${userData.attributes.last_name || ''}`.trim()
     : 'Instructor';
 
-  const jitsiRoomName = getJitsiRoomName(roomId);
+  const join = useLiveJoin(roomId, !!liveRoom);
+  const jitsiRoomName = join.data?.room ?? getJitsiRoomName(roomId);
+  const jwt = join.data?.jwt ?? undefined;
 
   const jitsiApiRef = useRef<any>(null);
 
@@ -96,24 +99,28 @@ export default function StaffLiveRoom({ roomId, basePath, onClose }: { roomId: s
 
       {screenCaptureSupported === false && <div dir="rtl" className="shrink-0 bg-slate-800 px-4 py-3 text-sm text-white">
         مشاركة شاشة الآيباد أو الهاتف تحتاج تطبيق مشاركة الشاشة. الطلاب يظلّون داخل Learnoo.
-        {meetingInBrowser && <a className="ms-2 underline" href={getJitsiAppUrl(roomId, userName, android)} onClick={() => { setMeetingInBrowser(false); setJoined(false); jitsiApiRef.current = null; }}>فتح في تطبيق مشاركة الشاشة</a>}
+        {meetingInBrowser && <a className="ms-2 underline" href={getJitsiAppUrl(roomId, userName, android, jwt)} onClick={() => { setMeetingInBrowser(false); setJoined(false); jitsiApiRef.current = null; }}>فتح في تطبيق مشاركة الشاشة</a>}
       </div>}
 
       {/* Jitsi Meeting Embed */}
       <div className="min-h-0 flex-1 relative w-full overflow-auto">
-        {screenCaptureSupported === null ? <p className="p-6 text-white">جارٍ تجهيز الجلسة…</p> : !meetingInBrowser ? <div dir="rtl" className="mx-auto flex max-w-xl flex-col gap-5 p-6 text-center text-white">
+        {screenCaptureSupported === null || join.status === 'idle' || join.status === 'loading' ? <p className="p-6 text-white">جارٍ تجهيز الجلسة…</p> : join.status === 'refused' ? <div dir="rtl" className="mx-auto flex max-w-md flex-col items-center gap-4 p-6 text-center text-white">
+          <p>{join.error.message}</p>
+          <button type="button" className="rounded-lg bg-blue-600 px-4 py-2 font-bold" onClick={join.retry}>حاول تاني</button>
+        </div> : !meetingInBrowser ? <div dir="rtl" className="mx-auto flex max-w-xl flex-col gap-5 p-6 text-center text-white">
           <Smartphone className="mx-auto h-10 w-10" />
           <h2 className="text-xl font-bold">ابدأ الجلسة من تطبيق مشاركة الشاشة</h2>
           <p>ثبّت التطبيق، ثم افتح نفس الجلسة من الزر التالي. داخل التطبيق اختر «مشاركة الشاشة»، ثم وافق على بدء بث الشاشة من جهازك.</p>
-          <a className="rounded-lg bg-blue-600 px-4 py-3 font-bold" href={getJitsiAppUrl(roomId, userName, android)}>فتح في تطبيق مشاركة الشاشة</a>
+          <a className="rounded-lg bg-blue-600 px-4 py-3 font-bold" href={getJitsiAppUrl(roomId, userName, android, jwt)}>فتح في تطبيق مشاركة الشاشة</a>
           <a className="underline" href="https://jitsi.org/downloads/" target="_blank" rel="noopener noreferrer">تحميل تطبيق مشاركة الشاشة</a>
           <p className="text-sm text-slate-300">إذا لم يفتح التطبيق، انسخ رابط الجلسة التالي والصقه في خانة الانضمام داخل تطبيق مشاركة الشاشة:</p>
-          <input aria-label="رابط الجلسة لتطبيق مشاركة الشاشة" readOnly value={`https://${JITSI_DOMAIN}/${jitsiRoomName}`} dir="ltr" className="w-full rounded-lg bg-slate-700 p-3 text-sm" onFocus={event => event.currentTarget.select()} />
+          <input aria-label="رابط الجلسة لتطبيق مشاركة الشاشة" readOnly value={`https://${JITSI_DOMAIN}/${jitsiRoomName}${jwt ? `?jwt=${jwt}` : ''}`} dir="ltr" className="w-full rounded-lg bg-slate-700 p-3 text-sm" onFocus={event => event.currentTarget.select()} />
           <button className="text-sm underline" onClick={() => setMeetingInBrowser(true)}>فتح الجلسة والسبورة في المتصفح</button>
           <p className="text-sm text-slate-300">السبورة داخل المتصفح لا تحتاج مشاركة شاشة الجهاز.</p>
         </div> : <LiveMeetingStage chatOpen={chatOpen} whiteboardOpen={whiteboardOpen}><JitsiMeeting
-          domain={JITSI_DOMAIN}
+          domain={join.data?.domain ?? JITSI_DOMAIN}
           roomName={jitsiRoomName}
+          jwt={jwt}
           configOverwrite={{
             startWithAudioMuted: true,
             startWithVideoMuted: true,
@@ -132,14 +139,11 @@ export default function StaffLiveRoom({ roomId, basePath, onClose }: { roomId: s
               'closedcaptions',
               'desktop',
               'download',
-              'embedmeeting',
               'etherpad',
               'filmstrip',
               'fullscreen',
               'hangup',
               'highlight',
-              'invite',
-              'linktosalesforce',
               'microphone',
               'noisesuppression',
               'participants-pane',

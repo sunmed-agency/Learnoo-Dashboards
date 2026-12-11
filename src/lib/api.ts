@@ -1004,7 +1004,19 @@ export const liveRoomsApi = {
     put<ApiResponse<LiveRoom>>(`/v1/live-room/${id}`, data),
 
   delete: (id: number) => del<ApiResponse<LiveRoom>>(`/v1/live-room/${id}`),
+
+  /** The only way into a live session: the room plus a signed token for the Jitsi server. */
+  join: (id: number | string) => post<{ data: LiveJoin }>(`/v1/live-room/${id}/join`),
 };
+
+export interface LiveJoin {
+  domain: string;
+  room: string;
+  jwt: string | null;
+  expires_at: string | null;
+  moderator: boolean;
+  enable_chat: boolean;
+}
 
 // ============================================
 // Notes API

@@ -150,7 +150,14 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
   const toggleCam = () => canTalk && localParticipant.setCameraEnabled(!isCameraEnabled).catch(() => flash(t.errorDevices));
   const toggleShare = async () => {
     if (board) setBoard(false);
-    try { await localParticipant.setScreenShareEnabled(!isScreenShareEnabled, { audio: true }); } catch { /* cancelled */ }
+    // iPad / iPhone browsers and Android tablets cannot share their screen at all (no getDisplayMedia).
+    if (!isScreenShareEnabled && typeof navigator !== 'undefined' && !navigator.mediaDevices?.getDisplayMedia) {
+      flash(t.shareUnsupported);
+      return;
+    }
+    try { await localParticipant.setScreenShareEnabled(!isScreenShareEnabled, { audio: true }); } catch (e) {
+      if ((e as Error)?.name !== 'NotAllowedError') flash(t.shareFailed);
+    }
   };
   const toggleBoard = async () => {
     if (!board && isScreenShareEnabled) await localParticipant.setScreenShareEnabled(false);
@@ -277,7 +284,7 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           <Stage view={view} hands={hands} t={t} watermark={host ? null : join.watermark} emptyText={started || host ? t.noVideoYet : `${t.notStartedTitle} — ${t.notStartedBody}`}
-            whiteboard={host && board ? <Whiteboard t={t} /> : undefined} />
+            whiteboard={host && board ? <Whiteboard t={t} onError={() => flash(t.whiteboardFailed)} /> : undefined} />
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 h-0">
             {reactions.map((r) => (
               <span key={r.id} className="absolute bottom-0 flex animate-[lkFloat_4s_ease-out_forwards] flex-col items-center" style={{ left: `${r.left}%` }}>

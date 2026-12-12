@@ -113,6 +113,9 @@ const AR = {
   clear: 'مسح الكل',
   undo: 'تراجع',
   errorDevices: 'مش قادر يوصل للكاميرا أو المايك. اسمح للمتصفح من إعداداته.',
+  shareUnsupported: 'مشاركة الشاشة مش متاحة على الآيباد والتابلت والموبايل. استخدم السبورة، أو شارك من كمبيوتر.',
+  shareFailed: 'ما قدرناش نشارك الشاشة. جرّب تاني.',
+  whiteboardFailed: 'السبورة مش بتتبعت للطلاب من الجهاز ده. جرّب متصفح Chrome أو كمبيوتر.',
   errorConnect: 'تعذّر الاتصال بالبث. جرّب تاني.',
   noVideoYet: 'مستنيين المدرس يشغّل الكاميرا أو يعرض الشاشة',
 } as const;
@@ -151,6 +154,9 @@ const EN: Record<Key, string> = {
   speakRevoked: 'The teacher set you back to listening.', handRaisedBy: 'raised a hand', connectionPoor: 'Weak connection',
   screenSharing: 'is sharing the screen', pen: 'Pen', eraser: 'Eraser', clear: 'Clear', undo: 'Undo',
   errorDevices: 'Cannot reach the camera or microphone. Allow them in the browser settings.',
+  shareUnsupported: 'Screen sharing is not available on iPad, tablets or phones. Use the whiteboard, or share from a computer.',
+  shareFailed: 'Could not share the screen. Try again.',
+  whiteboardFailed: 'The whiteboard cannot be sent to students from this device. Try Chrome or a computer.',
   errorConnect: 'Could not connect to the live session. Try again.', noVideoYet: 'Waiting for the teacher to start the camera or share the screen',
 };
 

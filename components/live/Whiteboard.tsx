@@ -17,7 +17,7 @@ interface Stroke { color: string; width: number; points: [number, number][] }
  * the session's shared screen, so students on the website and the app see
  * it as video (view only, nothing to bypass) and the recording keeps it.
  */
-export default function Whiteboard({ t }: { t: LiveText }) {
+export default function Whiteboard({ t, onError }: { t: LiveText; onError?: () => void }) {
   const room = useRoomContext();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokesRef = useRef<Stroke[]>([]);
@@ -49,7 +49,8 @@ export default function Whiteboard({ t }: { t: LiveText }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     redraw();
-    const track = canvas.captureStream(15).getVideoTracks()[0];
+    const track = typeof canvas.captureStream === 'function' ? canvas.captureStream(15).getVideoTracks()[0] : undefined;
+    if (!track) { onError?.(); return; }
     let publication: LocalTrackPublication | undefined;
     let cancelled = false;
     room.localParticipant
@@ -58,7 +59,7 @@ export default function Whiteboard({ t }: { t: LiveText }) {
         publication = pub;
         if (cancelled) void room.localParticipant.unpublishTrack(track);
       })
-      .catch(() => undefined);
+      .catch(() => onError?.());
     // A still canvas sends no frames; repaint so late joiners get the board.
     const keepAlive = window.setInterval(redraw, 1000);
     return () => {

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConnectionState, RoomEvent, type Participant, type RemoteParticipant } from 'livekit-client';
 import { useConnectionState, useIsRecording, useLocalParticipant, useLocalParticipantPermissions, useParticipants, useRoomContext, useRoomInfo } from '@livekit/components-react';
 import {
-  BarChart3, Circle, ClipboardList, Hand, LayoutGrid, LogOut, Maximize, MessageSquare, Mic, MicOff, MonitorUp, PenLine,
+  BarChart3, Circle, ClipboardList, Hand, LayoutGrid, LogOut, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, PenLine,
   Play, PhoneOff, Smile, Split, Users, Video, VideoOff,
 } from 'lucide-react';
 import { api, type LiveJoin } from '@/src/lib/api';
@@ -32,7 +32,22 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
   const { localParticipant, isMicrophoneEnabled, isCameraEnabled, isScreenShareEnabled } = useLocalParticipant();
   const permissions = useLocalParticipantPermissions();
   const participants = useParticipants();
-  const recording = useIsRecording();
+  const roomRecording = useIsRecording();
+  /**
+   * The recorder takes a minute or two to start, and a moment to stop, so the
+   * button follows what was asked as well as what LiveKit reports.
+   */
+  const [recAsk, setRecAsk] = useState<'start' | 'stop' | null>(null);
+  useEffect(() => {
+    if (recAsk === 'start' && roomRecording) setRecAsk(null);
+    if (recAsk === 'stop' && !roomRecording) setRecAsk(null);
+  }, [recAsk, roomRecording]);
+  useEffect(() => {
+    if (!recAsk) return;
+    const id = window.setTimeout(() => setRecAsk(null), 240000);
+    return () => window.clearTimeout(id);
+  }, [recAsk]);
+  const recording = recAsk === 'start' || (roomRecording && recAsk !== 'stop');
   const { metadata } = useRoomInfo();
   const meta = roomMeta(metadata, { chat: join.enable_chat, waiting_room: !!join.waiting_room, started: !!join.started });
   const myMeta = participantMeta(localParticipant);
@@ -48,6 +63,10 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
   const [unread, setUnread] = useState(0);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
   const [showReactions, setShowReactions] = useState(false);
+  /** Phones: the less used buttons live in a sheet behind "more". */
+  const [showMore, setShowMore] = useState(false);
+  /** The last chat messages, shown over the video while the chat is closed. */
+  const [bubbles, setBubbles] = useState<ChatEntry[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [pollVersion, setPollVersion] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -79,7 +98,12 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
         // With chat off only the teacher's messages are shown, whoever sent them.
         if (!roomMeta(room.metadata, { chat: join.enable_chat }).chat && !isHostParticipant(from)) return;
         setChat((c) => [...c.slice(-199), { id: msg.id, from: from.identity, name: from.name || from.identity, text: String(msg.text).slice(0, 1000), ts: msg.ts, mine: false, host: isHostParticipant(from) }]);
-        if (panelRef.current !== 'chat') setUnread((n) => n + 1);
+        if (panelRef.current !== 'chat') {
+          setUnread((n) => n + 1);
+          const entry = { id: msg.id, from: from.identity, name: from.name || from.identity, text: String(msg.text).slice(0, 160), ts: msg.ts, mine: false, host: isHostParticipant(from) };
+          setBubbles((b) => [...b.slice(-2), entry]);
+          window.setTimeout(() => setBubbles((b) => b.filter((x) => x.id !== entry.id)), 6000);
+        }
       } else if (topic === TOPIC.hand) {
         const msg = decode<HandMessage & { target?: string }>(payload);
         if (!msg) return;
@@ -160,7 +184,7 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
     setBusy(true);
     try { await action(); } catch (e) { flash(e instanceof Error ? e.message : t.errorConnect); } finally { setBusy(false); }
   };
-  const openPanel = (p: Panel) => { setPanel(panel === p ? null : p); if (p === 'chat') setUnread(0); };
+  const openPanel = (p: Panel) => { setShowMore(false); setShowReactions(false); setPanel(panel === p ? null : p); if (p === 'chat') { setUnread(0); setBubbles([]); } };
 
   const waitingCount = useMemo(() => participants.filter((p) => participantMeta(p).waiting).length, [participants]);
   const chatAllowed = host || meta.chat;
@@ -176,8 +200,46 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
     );
   }
 
-  const btn = 'flex flex-col items-center gap-0.5 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200 hover:bg-white/10 disabled:opacity-40 sm:px-3';
+  const btn = 'flex shrink-0 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1.5 text-[10px] leading-tight text-slate-200 hover:bg-white/10 disabled:opacity-40 sm:px-3 sm:text-[11px]';
   const active = 'bg-white/15 text-white';
+  const closeMore = (fn: () => void) => () => { setShowMore(false); fn(); };
+
+  /** Buttons used less often: in the bar on wide screens, behind "more" on phones. */
+  const secondary = (
+    <>
+      <button type="button" className={`${btn} ${panel === 'polls' ? active : ''}`} onClick={() => openPanel('polls')}><BarChart3 className="h-5 w-5" />{t.polls}</button>
+      {host ? (
+        <>
+          <button type="button" className={`${btn} sm:hidden ${isScreenShareEnabled && !board ? active : ''}`} onClick={closeMore(toggleShare)}><MonitorUp className="h-5 w-5" />{isScreenShareEnabled && !board ? t.stopShare : t.share}</button>
+          <button type="button" className={`${btn} sm:hidden ${board ? active : ''}`} onClick={closeMore(toggleBoard)}><PenLine className="h-5 w-5" />{board ? t.closeWhiteboard : t.whiteboard}</button>
+          <button type="button" className={`${btn} ${panel === 'breakouts' ? active : ''}`} onClick={() => openPanel('breakouts')}><Split className="h-5 w-5" />{t.breakouts}</button>
+          <button type="button" className={`${btn} ${panel === 'attendance' ? active : ''}`} onClick={() => openPanel('attendance')}><ClipboardList className="h-5 w-5" />{t.attendance}</button>
+          <button type="button" className={`${btn} ${recording ? 'text-red-400' : ''}`} disabled={busy || recAsk === 'stop'}
+            onClick={closeMore(() => {
+              const stopping = recording;
+              setRecAsk(stopping ? 'stop' : 'start');
+              void hostAction(async () => {
+                try {
+                  await (stopping ? api.liveRooms.recordingStop(roomId) : api.liveRooms.recordingStart(roomId));
+                  flash(stopping ? t.recordSaved : t.recordStartingHint);
+                } catch (e) { setRecAsk(null); throw e; }
+              });
+            })}>
+            <Circle className={`h-5 w-5 ${recording ? 'fill-red-500' : ''} ${recAsk ? 'animate-pulse' : ''}`} />
+            {recAsk === 'start' ? t.recordStarting : recAsk === 'stop' ? t.recordStopping : recording ? t.recordStop : t.recordStart}
+          </button>
+          <button type="button" className={btn} disabled={busy} onClick={closeMore(() => hostAction(() => api.liveRooms.settings(roomId, { enable_chat: !meta.chat })))}>
+            <MessageSquare className="h-5 w-5" />{meta.chat ? t.chatDisable : t.chatEnable}
+          </button>
+          <button type="button" className={btn} disabled={busy} onClick={closeMore(() => hostAction(() => api.liveRooms.settings(roomId, { waiting_room: !meta.waiting_room })))}>
+            <Users className="h-5 w-5" />{meta.waiting_room ? t.waitingRoomOff : t.waitingRoomOn}
+          </button>
+        </>
+      ) : null}
+      <button type="button" className={btn} onClick={closeMore(() => setView(view === 'speaker' ? 'gallery' : 'speaker'))}><LayoutGrid className="h-5 w-5" />{view === 'speaker' ? t.gallery : t.speakerView}</button>
+      <button type="button" className={`${btn} hidden sm:flex`} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}><Maximize className="h-5 w-5" />{t.fullscreen}</button>
+    </>
+  );
 
   return (
     <div className="flex h-full w-full flex-col bg-[#0B1220] text-white">
@@ -187,7 +249,7 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
           <span className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold ${started ? 'bg-red-600' : 'bg-slate-600'}`}>
             <span className={`h-1.5 w-1.5 rounded-full bg-white ${started ? 'animate-pulse' : ''}`} />{t.live}
           </span>
-          {recording ? <span className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs"><Circle className="h-3 w-3 fill-red-500 text-red-500" />{t.recording}</span> : null}
+          {roomRecording ? <span className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs"><Circle className="h-3 w-3 fill-red-500 text-red-500" />{t.recording}</span> : null}
           <h1 className="truncate text-sm font-bold">{meta.title || ''}{join.breakout ? ` · ${meta.breakouts.find((b) => b.number === join.breakout)?.name ?? `${t.room} ${join.breakout}`}` : ''}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-3 text-xs text-slate-300">
@@ -216,9 +278,18 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
             ))}
           </div>
           {toast ? <div className="absolute inset-x-0 top-3 z-30 mx-auto w-fit max-w-[90%] rounded-xl bg-slate-900/90 px-4 py-2 text-sm shadow-lg">{toast}</div> : null}
+          {bubbles.length > 0 && panel !== 'chat' ? (
+            <button type="button" onClick={() => openPanel('chat')} className="absolute bottom-3 start-3 z-30 flex max-w-[80%] flex-col items-start gap-1 text-start sm:max-w-sm">
+              {bubbles.map((m) => (
+                <span key={m.id} className="rounded-2xl bg-black/65 px-3 py-1.5 text-xs text-white shadow backdrop-blur-sm">
+                  <b className={m.host ? 'text-amber-300' : 'text-sky-300'}>{m.name}: </b>{m.text}
+                </span>
+              ))}
+            </button>
+          ) : null}
         </div>
         {panel ? (
-          <div className="absolute inset-0 z-40 sm:static sm:z-auto">
+          <div className="absolute inset-x-0 bottom-0 z-40 h-[62%] overflow-hidden rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,.35)] sm:static sm:z-auto sm:h-auto sm:rounded-none sm:shadow-none">
             <PanelShell title={{ chat: t.chat, participants: t.participants, polls: t.polls, breakouts: t.breakouts, attendance: t.attendance }[panel]} onClose={() => setPanel(null)}>
               {panel === 'chat' ? <ChatPanel t={t} messages={chat} canSend={chatAllowed} onSend={sendChat} /> : null}
               {panel === 'participants' ? <ParticipantsPanel t={t} roomId={roomId} host={host} hands={hands} onLowerHand={lowerHandOf} /> : null}
@@ -231,64 +302,52 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
         ) : null}
       </div>
 
-      {/* Controls */}
-      <div className="flex shrink-0 items-center justify-between gap-1 overflow-x-auto border-t border-white/10 px-2 py-2">
-        <div className="flex items-center gap-1">
-          <button type="button" className={`${btn} ${!isMicrophoneEnabled && canTalk ? 'text-red-400' : ''}`} disabled={!canTalk} onClick={toggleMic}>
-            {isMicrophoneEnabled ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}{isMicrophoneEnabled ? t.mute : t.unmute}
-          </button>
-          <button type="button" className={btn} disabled={!canTalk} onClick={toggleCam}>
-            {isCameraEnabled ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}{isCameraEnabled ? t.stopVideo : t.startVideo}
-          </button>
-        </div>
-        <div className="flex items-center gap-1">
-          {host ? (
-            <>
-              <button type="button" className={`${btn} ${isScreenShareEnabled && !board ? active : ''}`} onClick={toggleShare}><MonitorUp className="h-5 w-5" />{isScreenShareEnabled && !board ? t.stopShare : t.share}</button>
-              <button type="button" className={`${btn} ${board ? active : ''}`} onClick={toggleBoard}><PenLine className="h-5 w-5" />{board ? t.closeWhiteboard : t.whiteboard}</button>
-            </>
-          ) : (
-            <button type="button" className={`${btn} ${myHand ? 'bg-amber-400 text-slate-900' : ''}`} onClick={toggleHand}><Hand className="h-5 w-5" />{myHand ? t.lowerHand : t.raiseHand}</button>
-          )}
-          <div className="relative">
-            <button type="button" className={btn} onClick={() => setShowReactions(!showReactions)}><Smile className="h-5 w-5" />{t.reactions}</button>
-            {showReactions ? (
-              <div className="absolute bottom-full start-0 z-50 mb-2 flex gap-1 rounded-xl bg-slate-800 p-2 shadow-lg">
-                {REACTIONS.map((e) => <button key={e} type="button" className="rounded-lg p-1 text-2xl hover:bg-white/10" onClick={() => react(e)}>{e}</button>)}
-              </div>
-            ) : null}
+      {/* Controls. Phones: one row of the main buttons, the rest in a sheet behind "more". */}
+      <div className="relative shrink-0 border-t border-white/10 pb-[env(safe-area-inset-bottom)]">
+        {showReactions ? (
+          <div className="absolute inset-x-0 bottom-full z-50 mx-auto mb-2 flex w-fit gap-1 rounded-2xl bg-slate-800 p-2 shadow-lg">
+            {REACTIONS.map((e) => <button key={e} type="button" className="rounded-lg p-1 text-2xl hover:bg-white/10" onClick={() => react(e)}>{e}</button>)}
           </div>
-          <button type="button" className={`${btn} relative ${panel === 'chat' ? active : ''}`} onClick={() => openPanel('chat')}>
-            <MessageSquare className="h-5 w-5" />{t.chat}
-            {unread > 0 ? <span className="absolute -top-0.5 end-1 rounded-full bg-red-500 px-1.5 text-[10px] font-bold">{unread > 9 ? '9+' : unread}</span> : null}
-          </button>
-          <button type="button" className={`${btn} relative ${panel === 'participants' ? active : ''}`} onClick={() => openPanel('participants')}>
-            <Users className="h-5 w-5" />{t.participants}
-            {host && waitingCount > 0 ? <span className="absolute -top-0.5 end-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">{waitingCount}</span> : null}
-          </button>
-          <button type="button" className={`${btn} ${panel === 'polls' ? active : ''}`} onClick={() => openPanel('polls')}><BarChart3 className="h-5 w-5" />{t.polls}</button>
-          {host ? (
-            <>
-              <button type="button" className={`${btn} ${panel === 'breakouts' ? active : ''}`} onClick={() => openPanel('breakouts')}><Split className="h-5 w-5" />{t.breakouts}</button>
-              <button type="button" className={`${btn} ${panel === 'attendance' ? active : ''}`} onClick={() => openPanel('attendance')}><ClipboardList className="h-5 w-5" />{t.attendance}</button>
-              <button type="button" className={`${btn} ${recording ? 'text-red-400' : ''}`} disabled={busy}
-                onClick={() => hostAction(() => (recording ? api.liveRooms.recordingStop(roomId) : api.liveRooms.recordingStart(roomId)))}>
-                <Circle className={`h-5 w-5 ${recording ? 'fill-red-500' : ''}`} />{recording ? t.recordStop : t.recordStart}
-              </button>
-              <button type="button" className={btn} disabled={busy} onClick={() => hostAction(() => api.liveRooms.settings(roomId, { enable_chat: !meta.chat }))}>
-                <MessageSquare className="h-5 w-5" />{meta.chat ? t.chatDisable : t.chatEnable}
-              </button>
-              <button type="button" className={btn} disabled={busy} onClick={() => hostAction(() => api.liveRooms.settings(roomId, { waiting_room: !meta.waiting_room }))}>
-                <Users className="h-5 w-5" />{meta.waiting_room ? t.waitingRoomOff : t.waitingRoomOn}
-              </button>
-            </>
-          ) : null}
-          <button type="button" className={btn} onClick={() => setView(view === 'speaker' ? 'gallery' : 'speaker')}><LayoutGrid className="h-5 w-5" />{view === 'speaker' ? t.gallery : t.speakerView}</button>
-          <button type="button" className={`${btn} hidden sm:flex`} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}><Maximize className="h-5 w-5" />{t.fullscreen}</button>
-        </div>
-        <div className="flex items-center gap-1">
-          <button type="button" className="flex items-center gap-1 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold" onClick={onLeave}><LogOut className="h-4 w-4 rtl:-scale-x-100" />{t.leave}</button>
-          {host ? <button type="button" className="flex items-center gap-1 rounded-xl bg-red-600 px-3 py-2 text-xs font-bold" onClick={() => { if (window.confirm(t.endConfirm)) onEndForAll(); }}><PhoneOff className="h-4 w-4" />{t.endForAll}</button> : null}
+        ) : null}
+        {showMore ? (
+          <div className="absolute inset-x-2 bottom-full z-50 mb-2 grid grid-cols-4 gap-1 rounded-2xl bg-slate-800 p-2 shadow-lg sm:hidden">
+            {secondary}
+          </div>
+        ) : null}
+        <div className="flex items-center justify-between gap-1 px-1 py-1.5 sm:overflow-x-auto sm:px-2 sm:py-2">
+          <div className={`shrink-0 items-center gap-0.5 sm:gap-1 ${canTalk ? 'flex' : 'hidden sm:flex'}`}>
+            <button type="button" className={`${btn} ${!isMicrophoneEnabled && canTalk ? 'text-red-400' : ''}`} disabled={!canTalk} onClick={toggleMic}>
+              {isMicrophoneEnabled ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}{isMicrophoneEnabled ? t.mute : t.unmute}
+            </button>
+            <button type="button" className={btn} disabled={!canTalk} onClick={toggleCam}>
+              {isCameraEnabled ? <Video className="h-5 w-5" /> : <VideoOff className="h-5 w-5" />}{isCameraEnabled ? t.stopVideo : t.startVideo}
+            </button>
+          </div>
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-0.5 sm:min-w-fit sm:flex-none sm:shrink-0 sm:gap-1">
+            {host ? (
+              <>
+                <button type="button" className={`${btn} hidden sm:flex ${isScreenShareEnabled && !board ? active : ''}`} onClick={toggleShare}><MonitorUp className="h-5 w-5" />{isScreenShareEnabled && !board ? t.stopShare : t.share}</button>
+                <button type="button" className={`${btn} hidden sm:flex ${board ? active : ''}`} onClick={toggleBoard}><PenLine className="h-5 w-5" />{board ? t.closeWhiteboard : t.whiteboard}</button>
+              </>
+            ) : (
+              <button type="button" className={`${btn} ${myHand ? 'bg-amber-400 text-slate-900' : ''}`} onClick={toggleHand}><Hand className="h-5 w-5" />{myHand ? t.lowerHand : t.raiseHand}</button>
+            )}
+            <button type="button" className={`${btn} ${showReactions ? active : ''}`} onClick={() => { setShowMore(false); setShowReactions(!showReactions); }}><Smile className="h-5 w-5" />{t.reactions}</button>
+            <button type="button" className={`${btn} relative ${panel === 'chat' ? active : ''}`} onClick={() => openPanel('chat')}>
+              <MessageSquare className="h-5 w-5" />{t.chat}
+              {unread > 0 ? <span className="absolute -top-0.5 end-1 rounded-full bg-red-500 px-1.5 text-[10px] font-bold">{unread > 9 ? '9+' : unread}</span> : null}
+            </button>
+            <button type="button" className={`${btn} relative ${panel === 'participants' ? active : ''}`} onClick={() => openPanel('participants')}>
+              <Users className="h-5 w-5" />{t.participants}
+              {host && waitingCount > 0 ? <span className="absolute -top-0.5 end-1 rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-slate-900">{waitingCount}</span> : null}
+            </button>
+            <div className="hidden sm:contents">{secondary}</div>
+            <button type="button" className={`${btn} sm:hidden ${showMore ? active : ''}`} onClick={() => { setShowReactions(false); setShowMore(!showMore); }}><MoreHorizontal className="h-5 w-5" />{t.more}</button>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" className="flex items-center gap-1 rounded-xl bg-white/10 px-2.5 py-2 text-xs font-bold sm:px-3" onClick={onLeave} aria-label={t.leave}><LogOut className="h-4 w-4 rtl:-scale-x-100" /><span className="hidden sm:inline">{t.leave}</span></button>
+            {host ? <button type="button" className="flex items-center gap-1 rounded-xl bg-red-600 px-2.5 py-2 text-xs font-bold sm:px-3" aria-label={t.endForAll} onClick={() => { if (window.confirm(t.endConfirm)) onEndForAll(); }}><PhoneOff className="h-4 w-4" /><span className="hidden sm:inline">{t.endForAll}</span></button> : null}
+          </div>
         </div>
       </div>
     </div>

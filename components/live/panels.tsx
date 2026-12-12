@@ -27,7 +27,7 @@ export interface ChatEntry { id: string; from: string; name: string; text: strin
 export function ChatPanel({ t, messages, canSend, onSend }: { t: LiveText; messages: ChatEntry[]; canSend: boolean; onSend: (text: string) => void }) {
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [messages.length]);
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [messages.length]);
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Track, type Participant } from 'livekit-client';
 import { VideoTrack, useIsSpeaking, useTracks, type TrackReferenceOrPlaceholder } from '@livekit/components-react';
 import { Hand, MicOff, MonitorUp } from 'lucide-react';
@@ -36,6 +36,35 @@ function Tile({ trackRef, hands, t, large = false }: { trackRef: TrackReferenceO
   );
 }
 
+/**
+ * Columns that give the biggest 16:9 tiles in a box of this size, so a
+ * portrait phone stacks two people instead of squeezing them side by side.
+ */
+export function bestColumns(count: number, width: number, height: number): number {
+  if (count <= 1 || width <= 0 || height <= 0) return 1;
+  let best = 1;
+  let bestSize = 0;
+  for (let cols = 1; cols <= Math.min(5, count); cols++) {
+    const rows = Math.ceil(count / cols);
+    const tileW = Math.min(width / cols, (height / rows) * (16 / 9));
+    if (tileW > bestSize + 0.5) { bestSize = tileW; best = cols; }
+  }
+  return best;
+}
+
+function useBoxSize<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, size] as const;
+}
+
 /** Text drawn over the student's view: their name and phone, moving now and then. */
 function Watermark({ text }: { text: string }) {
   const [spot, setSpot] = useState(0);
@@ -60,6 +89,7 @@ export default function Stage({ view, hands, t, watermark, whiteboard, emptyText
   whiteboard?: React.ReactNode;
   emptyText: string;
 }) {
+  const [box, size] = useBoxSize<HTMLDivElement>();
   const cameras = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
   const screens = useTracks([Track.Source.ScreenShare], { onlySubscribed: false });
 
@@ -78,9 +108,9 @@ export default function Stage({ view, hands, t, watermark, whiteboard, emptyText
   const strip = ordered.filter((r) => r !== main && (isHost(r.participant) || (r.publication && !r.publication.isMuted) || r.participant.isSpeaking || hands.has(r.participant.identity))).slice(0, 12);
 
   return (
-    <div className="relative flex h-full min-h-0 w-full flex-col gap-2 p-2">
+    <div ref={box} className="relative flex h-full min-h-0 w-full flex-col gap-2 p-1.5 sm:p-2">
       {view === 'gallery' && !screen ? (
-        <div className="grid h-full min-h-0 flex-1 auto-rows-fr gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(5, Math.max(1, Math.ceil(Math.sqrt(ordered.length))))}, minmax(0, 1fr))` }}>
+        <div className="grid h-full min-h-0 flex-1 auto-rows-fr gap-2" style={{ gridTemplateColumns: `repeat(${bestColumns(Math.min(25, ordered.length), size.width, size.height)}, minmax(0, 1fr))` }}>
           {ordered.slice(0, 25).map((r) => <Tile key={`${r.participant.identity}-${r.source}`} trackRef={r} hands={hands} t={t} />)}
         </div>
       ) : (
@@ -91,7 +121,7 @@ export default function Stage({ view, hands, t, watermark, whiteboard, emptyText
             )}
           </div>
           {strip.length > 0 || (screen && host) ? (
-            <div className="flex h-24 shrink-0 gap-2 overflow-x-auto sm:h-28">
+            <div className="flex h-20 shrink-0 gap-2 overflow-x-auto sm:h-28">
               {(screen && host ? [host, ...strip.filter((r) => r !== host)] : strip).map((r) => (
                 <div key={`${r.participant.identity}-${r.source}`} className="aspect-video h-full shrink-0"><Tile trackRef={r} hands={hands} t={t} /></div>
               ))}

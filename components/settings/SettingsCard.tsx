@@ -14,6 +14,7 @@ import {
   CreditCard,
   HardDrive,
   ShieldCheck,
+  Radio,
   ChevronRight
 } from 'lucide-react';
 
@@ -29,6 +30,7 @@ const iconMap = {
   CreditCard,
   HardDrive,
   ShieldCheck,
+  Radio,
 };
 
 type IconName = keyof typeof iconMap;

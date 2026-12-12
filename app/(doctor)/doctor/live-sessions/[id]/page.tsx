@@ -9,6 +9,7 @@ import { api } from '@/src/lib/api';
 import { toast } from 'react-hot-toast';
 import { getCourseTitles } from '@/src/lib/student-live-room';
 import type { LiveRoom } from '@/src/types';
+import LiveRoomLessonCard from '@/components/live-sessions/LiveRoomLessonCard';
 
 
 function getSessionStatus(room: LiveRoom): 'LIVE' | 'UPCOMING' | 'ENDED' {
@@ -219,6 +220,8 @@ export default function SessionDetailsPage({ params }: { params: Promise<{ id: s
               )}
             </div>
           </div>
+
+          <LiveRoomLessonCard liveRoom={liveRoom} />
 
           {/* Features Card */}
           {/* <div className="bg-white border border-[#F1F5F9] rounded-2xl p-8 shadow-sm">

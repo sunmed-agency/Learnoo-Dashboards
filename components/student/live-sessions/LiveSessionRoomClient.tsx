@@ -35,6 +35,7 @@ export default function LiveSessionRoomClient({
 }) {
   const t = useTranslations("liveSessions");
   const tc = useTranslations("common");
+  const tLesson = useTranslations("liveSessions.lesson");
   const locale = useLocale();
   const isRtl = locale === "ar";
   const attrs = room.attributes;
@@ -48,6 +49,8 @@ export default function LiveSessionRoomClient({
     attrs?.video_url?.trim() ||
     null;
   const showRecording = ended && !!recordingUrl;
+  // The session is a lesson of its subject: after it, the recording plays there (protected like any lesson).
+  const lesson = attrs?.lesson ?? null;
 
   // Only the join endpoint's token gets anyone into the LiveKit room.
   const join = useLiveJoin(room.id, liveView);
@@ -126,7 +129,7 @@ export default function LiveSessionRoomClient({
       {liveView ? (
         <section className="overflow-hidden rounded-2xl border border-[var(--border-color)] shadow-sm">
           {join.status === "ready" && liveKitOpen ? (
-            <div className="fixed inset-0 z-[70] bg-[#0B1220]">
+            <div className="fixed inset-0 z-[120] bg-[#0B1220]">
               <LiveKitMeeting roomId={room.id} initial={join.data} onExit={() => { setLiveKitOpen(false); join.retry(); }} />
             </div>
           ) : null}
@@ -170,7 +173,16 @@ export default function LiveSessionRoomClient({
           <h2 className="text-lg font-semibold text-[var(--text-dark)]">
             {t("sessionEnded")}
           </h2>
-          {showRecording ? (
+          {lesson?.has_video ? (
+            <Link
+              href={`/${locale}/student/courses/watch/${lesson.id}`}
+              className="mt-4 inline-flex items-center justify-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-semibold text-white hover:opacity-90"
+            >
+              {tLesson("watchLesson")}
+            </Link>
+          ) : lesson ? (
+            <p className="mt-3 text-sm text-[var(--text-muted)]">{tLesson("studentEnded")}</p>
+          ) : showRecording ? (
             <a
               href={recordingUrl!}
               target="_blank"

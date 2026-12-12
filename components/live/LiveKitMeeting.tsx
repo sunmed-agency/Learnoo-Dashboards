@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DisconnectReason, Room, RoomEvent, VideoPresets } from 'livekit-client';
+import { TOPIC } from './protocol';
 import { RoomAudioRenderer, RoomContext, useStartAudio } from '@livekit/components-react';
 import { Loader2, Mic, MicOff, Video, VideoOff, Volume2 } from 'lucide-react';
 import { api, ApiError, type LiveJoin } from '@/src/lib/api';
@@ -135,8 +136,16 @@ export default function LiveKitMeeting({ roomId, initial, onExit }: { roomId: nu
       else if (reason === DisconnectReason.CLIENT_INITIATED) setPhase('left');
       else { setMessage(t.errorConnect); setPhase('error'); }
     };
+    // The server tells a student before taking them out, so the screen closes whatever the disconnect says.
+    const onData = (_payload: Uint8Array, from?: unknown, _kind?: unknown, topic?: string) => {
+      if (from || topic !== TOPIC.removed) return;
+      leaving.current = true;
+      setPhase('removed');
+      void room.disconnect();
+    };
     room.on(RoomEvent.Disconnected, onDisconnected);
-    return () => { room.off(RoomEvent.Disconnected, onDisconnected); };
+    room.on(RoomEvent.DataReceived, onData);
+    return () => { room.off(RoomEvent.Disconnected, onDisconnected); room.off(RoomEvent.DataReceived, onData); };
   }, [room, join.breakout, moveTo, t]);
 
   useEffect(() => () => { leaving.current = true; void room?.disconnect(); }, [room]);

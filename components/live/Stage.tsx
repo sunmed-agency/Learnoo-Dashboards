@@ -6,6 +6,12 @@ import { VideoTrack, useIsSpeaking, useTracks, type TrackReferenceOrPlaceholder 
 import { Hand, MicOff, MonitorUp } from 'lucide-react';
 import { initials, participantMeta } from './protocol';
 import type { LiveText } from './text';
+import { useShallow } from 'zustand/react/shallow';
+import { DualMotionWatermark } from '@/components/student/watermark/DualMotionWatermark';
+import { usePlatformFeature } from '@/src/hooks';
+import { resolveEnabledWatermarkBucket } from '@/src/lib/watermark-from-features';
+import { buildWatermarkText } from '@/src/lib/watermark-text';
+import { useAuthStore } from '@/src/stores/authStore';
 
 function isTrackRef(ref: TrackReferenceOrPlaceholder): ref is TrackReferenceOrPlaceholder & { publication: NonNullable<TrackReferenceOrPlaceholder['publication']> } {
   return !!ref.publication;
@@ -65,8 +71,26 @@ function useBoxSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-/** Text drawn over the student's view: their name and phone, moving now and then. */
-function Watermark({ text }: { text: string }) {
+/**
+ * The student's watermark: the platform's own settings (Settings → Watermark →
+ * live streams, else lessons); without them, their name and phone moving now and then.
+ * On the teacher's whiteboard (white) it is drawn in black so it shows.
+ */
+function Watermark({ text, onBoard }: { text: string; onBoard: boolean }) {
+  const user = useAuthStore(useShallow((s) => s.user));
+  const { data: features } = usePlatformFeature();
+  const resolution = useMemo(() => (features?.length ? resolveEnabledWatermarkBucket(features, 'liveStreams') : null), [features]);
+  if (resolution) {
+    const config = resolution.config;
+    return (
+      <DualMotionWatermark text={buildWatermarkText(user, config) || text} color={onBoard ? '#000000' : config.color}
+        opacityPercent={onBoard ? Math.max(config.opacity, 25) : config.opacity} size={config.size} rotation={config.rotation} config={config} className="z-20" />
+    );
+  }
+  return <SimpleWatermark text={text} onBoard={onBoard} />;
+}
+
+function SimpleWatermark({ text, onBoard }: { text: string; onBoard: boolean }) {
   const [spot, setSpot] = useState(0);
   useEffect(() => {
     const id = window.setInterval(() => setSpot((s) => (s + 1) % 5), 20000);
@@ -75,7 +99,7 @@ function Watermark({ text }: { text: string }) {
   const places = ['top-[12%] start-[8%]', 'top-[40%] end-[10%]', 'bottom-[18%] start-[20%]', 'top-[25%] start-[45%]', 'bottom-[30%] end-[25%]'];
   return (
     <div className="pointer-events-none absolute inset-0 z-20 select-none overflow-hidden">
-      <span className={`absolute ${places[spot]} -rotate-12 text-lg font-bold text-white/25 transition-all duration-1000 sm:text-2xl`} style={{ textShadow: '0 0 4px rgba(0,0,0,.4)' }} dir="ltr">{text}</span>
+      <span className={`absolute ${places[spot]} -rotate-12 text-lg font-bold transition-all duration-1000 sm:text-2xl ${onBoard ? 'text-black/35' : 'text-white/25'}`} style={onBoard ? undefined : { textShadow: '0 0 4px rgba(0,0,0,.4)' }} dir="ltr">{text}</span>
     </div>
   );
 }
@@ -129,7 +153,7 @@ export default function Stage({ view, hands, t, watermark, whiteboard, emptyText
           ) : null}
         </>
       )}
-      {watermark ? <Watermark text={watermark} /> : null}
+      {watermark ? <Watermark text={watermark} onBoard={!!screen && screen.publication?.trackName === 'whiteboard'} /> : null}
     </div>
   );
 }

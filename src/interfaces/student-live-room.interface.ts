@@ -62,6 +62,8 @@ export interface StudentLiveRoomAttributes {
   instructor_peer_id?: string | null;
   live_peer_id?: string | null;
   recording_url?: string | null;
+  /** The session's lesson in its subject; after the session it plays the recording. */
+  lesson?: { id: string; has_video: boolean } | null;
   playback_url?: string | null;
   video_url?: string | null;
   is_public?: "public" | "private" | "included" | null;

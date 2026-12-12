@@ -2394,6 +2394,52 @@
       "courseBody": "This live session is part of a course you have not activated yet.",
       "activateRoom": "Activate session",
       "goToCourse": "Go to the course"
+    },
+    "lesson": {
+      "lecture": "Lecture the lesson goes in",
+      "newLecture": "New lecture named after the session",
+      "subject": "Subject",
+      "loadingLectures": "Loading lectures…",
+      "pickSubjectFirst": "Pick the subject first.",
+      "lectureHint": "The session shows as a lesson in the subject's curriculum; once recorded, the recording becomes that lesson's video.",
+      "inCurriculum": "Lesson in the curriculum",
+      "noLesson": "This session has no lesson in the curriculum.",
+      "recordings": "Recordings",
+      "noRecordings": "No recordings yet. Start recording from the session screen.",
+      "recStatus_recording": "Recording now",
+      "recStatus_ready": "Ready",
+      "recStatus_failed": "Failed",
+      "recStatus_starting": "Starting",
+      "shown": "Shown in the lesson",
+      "hidden": "Hidden",
+      "show": "Show in the lesson",
+      "hide": "Hide from the lesson",
+      "lessonVideo_none": "The lesson is still the live session (no recording shown).",
+      "lessonVideo_preparing": "The lesson video is being prepared from the recordings…",
+      "lessonVideo_ready": "The lesson video is ready for students.",
+      "recordingsHint": "Shown recordings are joined in order into the lesson video, protected and counted like any lesson.",
+      "part": "Part",
+      "minutes": "min",
+      "openLesson": "Open the lesson",
+      "updateError": "Could not change the recording. Try again.",
+      "liveTag": "Live",
+      "liveNow": "Live now",
+      "state_live": "The session is live now",
+      "state_upcoming": "Live session, not started yet",
+      "state_ended": "The session has ended",
+      "state_draft": "Live session (draft)",
+      "recording_none": "No recording yet",
+      "recording_preparing": "The recording is being prepared as the lesson video",
+      "recording_ready": "The recording is the lesson video",
+      "join": "Join the session",
+      "details": "Session details",
+      "studentLive": "Live session",
+      "studentLiveNow": "Live now — join",
+      "studentUpcoming": "Live session",
+      "studentEnded": "Ended; the recording is being prepared",
+      "studentEndedNoRec": "The session has ended",
+      "recordedLive": "Live session recording",
+      "watchLesson": "Watch the session recording"
     }
   },
   "exams": {
@@ -3265,6 +3311,10 @@
     "viewRule": {
       "title": "View counting",
       "description": "The share of a video a student must reach for a view to count."
+    },
+    "liveLimit": {
+      "title": "Live sessions at once",
+      "description": "The most live sessions that may run at the same time, so streams keep their quality."
     }
   },
   "electronicLibrary": {

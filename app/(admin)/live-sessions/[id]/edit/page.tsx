@@ -11,6 +11,7 @@ import { CreateLiveRoomRequest } from '@/src/types';
 import { useRouter, useParams } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
+import { LiveLecturePicker, liveLectureFields, type LiveLectureChoice } from '@/components/live-sessions/LiveLecturePicker';
 
 export default function EditSessionPage() {
   const t = useTranslations();
@@ -68,6 +69,7 @@ export default function EditSessionPage() {
 
 
 
+        setLectureChoice(room.lesson?.lecture_id ? String(room.lesson.lecture_id) : 'new');
         setFormData({
           title: room.title || '',
           description: room.description || '',
@@ -87,6 +89,8 @@ export default function EditSessionPage() {
     };
     fetchSession();
   }, [roomId]);
+
+  const [lectureChoice, setLectureChoice] = useState<LiveLectureChoice>('new');
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -114,6 +118,7 @@ export default function EditSessionPage() {
         max_students: Number(formData.max_students),
         max_join_time: formData.max_join_time ? Number(formData.max_join_time) : null,
         is_public: formData.is_public,
+        ...liveLectureFields(lectureChoice),
       };
 
       await api.liveRooms.update(Number(roomId), requestData);
@@ -173,6 +178,8 @@ export default function EditSessionPage() {
                 label={`${t('liveSessions.schedule.course')}`}
                 required
               />
+
+              <LiveLecturePicker courseIds={formData.course_ids} value={lectureChoice} onChange={setLectureChoice} />
 
               {/* Session Type */}
               <div className="flex flex-col gap-2">

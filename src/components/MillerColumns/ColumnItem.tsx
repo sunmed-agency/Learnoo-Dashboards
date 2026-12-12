@@ -22,6 +22,8 @@ import { useCurrentUser } from "@/src/hooks/useAuth";
 import { useStaffScope } from "@/src/hooks/useStaffScope";
 import { canTree } from "@/src/lib/permissions";
 import { useTx } from '@/src/lib/ui-text';
+import { LiveLessonTag } from '@/components/live-sessions/LiveLessonInfo';
+import type { Chapter } from '@/src/types';
 
 interface ColumnItemProps {
   item: TreeNode;
@@ -312,6 +314,7 @@ export function ColumnItem({
             </span>
           )}
         </div>
+        {item.type === "chapter" && <LiveLessonTag chapter={(item.data as Chapter | undefined)?.attributes} />}
         {/* Status dot for courses */}
         {item.type === "course" && item.meta?.status && (
           <span

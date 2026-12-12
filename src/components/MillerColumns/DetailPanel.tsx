@@ -23,6 +23,7 @@ import {
 import type { TreeNode } from "./useMillerState";
 import type { Course, Lecture, Chapter, Note } from "@/src/types";
 import { ChapterPreview } from "./ChapterPreview";
+import LiveLessonInfo from "@/components/live-sessions/LiveLessonInfo";
 import { StudentSelector } from "./StudentSelector";
 import { useCurrentUser } from "@/src/hooks/useAuth";
 import { useStaffScope } from "@/src/hooks/useStaffScope";
@@ -442,6 +443,7 @@ export function DetailPanel({
 
         {node.type === "chapter" && (
           <div className="space-y-4 w-[300px]">
+            <LiveLessonInfo chapter={(node.data as Chapter).attributes} />
             {/* Video / PDF / Thumbnail preview */}
             <ChapterPreview chapter={(node.data as Chapter).attributes} />
 

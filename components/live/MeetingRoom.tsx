@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConnectionState, RoomEvent, type Participant, type RemoteParticipant } from 'livekit-client';
 import { useConnectionState, useIsRecording, useLocalParticipant, useLocalParticipantPermissions, useParticipants, useRoomContext, useRoomInfo } from '@livekit/components-react';
-import {
-  BarChart3, Circle, ClipboardList, Hand, LayoutGrid, LogOut, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, PenLine,
-  Play, PhoneOff, Smile, Split, Users, Video, VideoOff,
-} from 'lucide-react';
+import { BarChart3, Circle, ClipboardList, Hand, LayoutGrid, LogOut, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, PenLine, Play, PhoneOff, Smile, Split, Users, Video, VideoOff, Pause, Square } from 'lucide-react';
 import { api, type LiveJoin } from '@/src/lib/api';
 import Stage from './Stage';
 import Whiteboard from './Whiteboard';
@@ -37,19 +34,20 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
    * The recorder takes a minute or two to start, and a moment to stop, so the
    * button follows what was asked as well as what LiveKit reports.
    */
-  const [recAsk, setRecAsk] = useState<'start' | 'stop' | null>(null);
+  const [recAsk, setRecAsk] = useState<'start' | 'stop' | 'pause' | null>(null);
   useEffect(() => {
     if (recAsk === 'start' && roomRecording) setRecAsk(null);
-    if (recAsk === 'stop' && !roomRecording) setRecAsk(null);
+    if ((recAsk === 'stop' || recAsk === 'pause') && !roomRecording) setRecAsk(null);
   }, [recAsk, roomRecording]);
   useEffect(() => {
     if (!recAsk) return;
     const id = window.setTimeout(() => setRecAsk(null), 240000);
     return () => window.clearTimeout(id);
   }, [recAsk]);
-  const recording = recAsk === 'start' || (roomRecording && recAsk !== 'stop');
+  const recording = recAsk === 'start' || (roomRecording && recAsk !== 'stop' && recAsk !== 'pause');
   const { metadata } = useRoomInfo();
   const meta = roomMeta(metadata, { chat: join.enable_chat, waiting_room: !!join.waiting_room, started: !!join.started });
+  const recordPaused = !!meta.recording_paused && !recording;
   const myMeta = participantMeta(localParticipant);
   const waiting = !host && myMeta.waiting;
   const canTalk = host || !!permissions?.canPublish;
@@ -184,6 +182,15 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
     setBusy(true);
     try { await action(); } catch (e) { flash(e instanceof Error ? e.message : t.errorConnect); } finally { setBusy(false); }
   };
+  const recordingAction = (what: 'start' | 'stop' | 'pause') => {
+    setRecAsk(what);
+    void hostAction(async () => {
+      try {
+        await (what === 'start' ? api.liveRooms.recordingStart(roomId) : api.liveRooms.recordingStop(roomId, what === 'pause'));
+        flash(what === 'start' ? t.recordStartingHint : what === 'pause' ? t.recordPausedHint : t.recordFinalHint);
+      } catch (e) { setRecAsk(null); throw e; }
+    });
+  };
   const openPanel = (p: Panel) => { setShowMore(false); setShowReactions(false); setPanel(panel === p ? null : p); if (p === 'chat') { setUnread(0); setBubbles([]); } };
 
   const waitingCount = useMemo(() => participants.filter((p) => participantMeta(p).waiting).length, [participants]);
@@ -193,8 +200,8 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-900 p-6 text-center text-white">
         <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-500 border-t-transparent" />
-        <h2 className="text-xl font-bold">{t.waitingTitle}</h2>
-        <p className="text-slate-300">{t.waitingBody}</p>
+        <h2 className="text-xl font-bold">{meta.started ? t.waitingTitle : t.notStartedTitle}</h2>
+        <p className="text-slate-300">{meta.started ? t.waitingBody : t.notStartedBody}</p>
         <button type="button" onClick={onLeave} className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm">{t.leave}</button>
       </div>
     );
@@ -214,19 +221,17 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
           <button type="button" className={`${btn} sm:hidden ${board ? active : ''}`} onClick={closeMore(toggleBoard)}><PenLine className="h-5 w-5" />{board ? t.closeWhiteboard : t.whiteboard}</button>
           <button type="button" className={`${btn} ${panel === 'breakouts' ? active : ''}`} onClick={() => openPanel('breakouts')}><Split className="h-5 w-5" />{t.breakouts}</button>
           <button type="button" className={`${btn} ${panel === 'attendance' ? active : ''}`} onClick={() => openPanel('attendance')}><ClipboardList className="h-5 w-5" />{t.attendance}</button>
-          <button type="button" className={`${btn} ${recording ? 'text-red-400' : ''}`} disabled={busy || recAsk === 'stop'}
-            onClick={closeMore(() => {
-              const stopping = recording;
-              setRecAsk(stopping ? 'stop' : 'start');
-              void hostAction(async () => {
-                try {
-                  await (stopping ? api.liveRooms.recordingStop(roomId) : api.liveRooms.recordingStart(roomId));
-                  flash(stopping ? t.recordSaved : t.recordStartingHint);
-                } catch (e) { setRecAsk(null); throw e; }
-              });
-            })}>
-            <Circle className={`h-5 w-5 ${recording ? 'fill-red-500' : ''} ${recAsk ? 'animate-pulse' : ''}`} />
-            {recAsk === 'start' ? t.recordStarting : recAsk === 'stop' ? t.recordStopping : recording ? t.recordStop : t.recordStart}
+          {recording || recordPaused ? (
+            <button type="button" className={`${btn} ${recordPaused ? 'text-amber-300' : ''}`} disabled={busy || !!recAsk}
+              onClick={closeMore(() => recordingAction(recordPaused ? 'start' : 'pause'))}>
+              {recordPaused ? <Circle className="h-5 w-5" /> : <Pause className={`h-5 w-5 ${recAsk === 'pause' ? 'animate-pulse' : ''}`} />}
+              {recAsk === 'pause' ? t.recordPausing : recAsk === 'start' ? t.recordStarting : recordPaused ? t.recordResume : t.recordPause}
+            </button>
+          ) : null}
+          <button type="button" className={`${btn} ${recording ? 'text-red-400' : ''}`} disabled={busy || !!recAsk}
+            onClick={closeMore(() => recordingAction(recording || recordPaused ? 'stop' : 'start'))}>
+            {recording || recordPaused ? <Square className={`h-5 w-5 fill-red-500 text-red-400 ${recAsk === 'stop' ? 'animate-pulse' : ''}`} /> : <Circle className="h-5 w-5" />}
+            {recAsk === 'stop' ? t.recordStopping : recording || recordPaused ? t.recordStop : t.recordStart}
           </button>
           <button type="button" className={btn} disabled={busy} onClick={closeMore(() => hostAction(() => api.liveRooms.settings(roomId, { enable_chat: !meta.chat })))}>
             <MessageSquare className="h-5 w-5" />{meta.chat ? t.chatDisable : t.chatEnable}
@@ -249,7 +254,8 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
           <span className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold ${started ? 'bg-red-600' : 'bg-slate-600'}`}>
             <span className={`h-1.5 w-1.5 rounded-full bg-white ${started ? 'animate-pulse' : ''}`} />{t.live}
           </span>
-          {roomRecording ? <span className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs"><Circle className="h-3 w-3 fill-red-500 text-red-500" />{t.recording}</span> : null}
+          {roomRecording ? <span className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs"><Circle className="h-3 w-3 fill-red-500 text-red-500" />{t.recording}</span>
+            : host && meta.recording_paused ? <span className="flex items-center gap-1 rounded-md bg-amber-500/20 px-2 py-0.5 text-xs text-amber-200"><Pause className="h-3 w-3" />{t.recordPaused}</span> : null}
           <h1 className="truncate text-sm font-bold">{meta.title || ''}{join.breakout ? ` · ${meta.breakouts.find((b) => b.number === join.breakout)?.name ?? `${t.room} ${join.breakout}`}` : ''}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-3 text-xs text-slate-300">
@@ -274,7 +280,10 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
             whiteboard={host && board ? <Whiteboard t={t} /> : undefined} />
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-30 h-0">
             {reactions.map((r) => (
-              <span key={r.id} className="absolute bottom-0 animate-[lkFloat_4s_ease-out_forwards] text-3xl" style={{ left: `${r.left}%` }}>{r.emoji}</span>
+              <span key={r.id} className="absolute bottom-0 flex animate-[lkFloat_4s_ease-out_forwards] flex-col items-center" style={{ left: `${r.left}%` }}>
+                <span className="text-3xl">{r.emoji}</span>
+                {r.name ? <span className="mt-0.5 max-w-[9rem] truncate rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">{r.name}</span> : null}
+              </span>
             ))}
           </div>
           {toast ? <div className="absolute inset-x-0 top-3 z-30 mx-auto w-fit max-w-[90%] rounded-xl bg-slate-900/90 px-4 py-2 text-sm shadow-lg">{toast}</div> : null}

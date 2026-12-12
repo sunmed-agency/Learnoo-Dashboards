@@ -87,6 +87,13 @@ export default function PlatformSettingsPage() {
       ownerOnly: true
     },
     {
+      icon: 'Radio' as const,
+      titleKey: 'liveLimit',
+      href: '/settings/live',
+      adminOnly: true,
+      ownerOnly: true
+    },
+    {
       icon: 'HardDrive' as const,
       titleKey: 'backups',
       href: '/settings/backups',

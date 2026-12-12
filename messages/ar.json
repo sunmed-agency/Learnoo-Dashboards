@@ -2439,6 +2439,52 @@
       "courseBody": "هذا البث المباشر تابع لمادة لم تفعّلها بعد.",
       "activateRoom": "تفعيل البث",
       "goToCourse": "الذهاب إلى المادة"
+    },
+    "lesson": {
+      "lecture": "المحاضرة اللي الدرس هينزل فيها",
+      "newLecture": "محاضرة جديدة بعنوان البث",
+      "subject": "المادة",
+      "loadingLectures": "بيحمّل المحاضرات…",
+      "pickSubjectFirst": "اختار المادة الأول.",
+      "lectureHint": "البث هيظهر كدرس في المخطط الأكاديمي للمادة، وبعد ما يخلص التسجيل هيبقى فيديو نفس الدرس.",
+      "inCurriculum": "الدرس في المخطط الأكاديمي",
+      "noLesson": "البث ده مالوش درس في المخطط.",
+      "recordings": "التسجيلات",
+      "noRecordings": "مفيش تسجيلات لسه. شغّل التسجيل من شاشة البث.",
+      "recStatus_recording": "بيتسجّل دلوقتي",
+      "recStatus_ready": "جاهز",
+      "recStatus_failed": "فشل",
+      "recStatus_starting": "بيبدأ",
+      "shown": "ظاهر في الدرس",
+      "hidden": "مخفي",
+      "show": "إظهار في الدرس",
+      "hide": "إخفاء من الدرس",
+      "lessonVideo_none": "الدرس لسه بث مباشر (مفيش تسجيل ظاهر).",
+      "lessonVideo_preparing": "فيديو الدرس بيتجهّز من التسجيلات…",
+      "lessonVideo_ready": "فيديو الدرس جاهز للطلاب.",
+      "recordingsHint": "التسجيلات الظاهرة بتتحط ورا بعض وتبقى فيديو الدرس، وبتتحمي وتتحسب مشاهداتها زي أي درس.",
+      "part": "جزء",
+      "minutes": "دقيقة",
+      "openLesson": "افتح الدرس",
+      "updateError": "ما قدرتش أغيّر التسجيل. جرّب تاني.",
+      "liveTag": "بث مباشر",
+      "liveNow": "شغال دلوقتي",
+      "state_live": "البث شغال دلوقتي",
+      "state_upcoming": "بث مباشر لسه ما بدأش",
+      "state_ended": "البث خلص",
+      "state_draft": "بث مباشر (مسودة)",
+      "recording_none": "مفيش تسجيل لسه",
+      "recording_preparing": "التسجيل بيتجهّز علشان يبقى فيديو الدرس",
+      "recording_ready": "التسجيل بقى فيديو الدرس",
+      "join": "ادخل البث",
+      "details": "تفاصيل البث",
+      "studentLive": "بث مباشر",
+      "studentLiveNow": "البث شغال دلوقتي، ادخل",
+      "studentUpcoming": "بث مباشر",
+      "studentEnded": "البث خلص، والتسجيل بيتجهّز",
+      "studentEndedNoRec": "البث خلص",
+      "recordedLive": "تسجيل بث مباشر",
+      "watchLesson": "اتفرج على تسجيل البث"
     }
   },
   "exams": {
@@ -3265,6 +3311,10 @@
     "viewRule": {
       "title": "حساب المشاهدات",
       "description": "النسبة من مدة الفيديو اللي لما الطالب يوصلها تتحسب عليه مشاهدة."
+    },
+    "liveLimit": {
+      "title": "البث المباشر في نفس الوقت",
+      "description": "أقصى عدد بث مباشر ممكن يشتغل في نفس الوقت، علشان البث يفضل بجودته."
     }
   },
   "electronicLibrary": {

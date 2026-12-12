@@ -21,7 +21,9 @@ export function resolveEnabledWatermarkBucket(
       ? ['chapters', 'videos', 'exams']
       : primary === 'videos'
         ? ['videos', 'chapters', 'exams']
-        : [primary];
+        : primary === 'liveStreams'
+          ? ['liveStreams', 'chapters']
+          : [primary];
   for (const bucket of order) {
     const cfg = parseWatermarkConfigFromFeatures(features, bucket);
     if (cfg.enabled) return { config: cfg, bucket };

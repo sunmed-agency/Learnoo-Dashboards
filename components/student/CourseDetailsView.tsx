@@ -57,6 +57,7 @@ import {
   STUDENT_EXAM_GRID,
 } from "@/components/student/exams/studentExamCardStyles";
 import PdfPreviewModal from "./PdfPreviewModal";
+import LiveChapterRow, { LiveRecordingTag } from "@/components/student/LiveChapterRow";
 
 /** Figma-aligned tokens for this page */
 const C_PRIMARY = "#2D43D1";
@@ -1066,6 +1067,8 @@ function ChapterRow({
   // predate it (a real video always reports a duration, a PDF-only part never
   // does).
   const hasVideoContent = chapterHasVideo(attrs);
+  // A live session's lesson: the session itself until its recording is the lesson video.
+  const live = attrs.type === "live" ? attrs.live ?? null : null;
 
   const videoButton: "watch" | "activate" | "hidden" = (() => {
     if (!hasVideoContent) return "hidden";
@@ -1117,6 +1120,8 @@ function ChapterRow({
     title: attrs.title,
   });
 
+  if (live && !hasVideoContent) return <LiveChapterRow heading={heading} live={live} />;
+
   return (
     <div className="flex flex-col gap-5 py-6 sm:flex-row sm:items-stretch sm:gap-8 sm:py-6 md:gap-10">
       <div className="flex min-w-0 flex-1 flex-row items-start gap-4 sm:items-center sm:gap-6">
@@ -1152,6 +1157,7 @@ function ChapterRow({
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-bold leading-snug text-[#0F172A] sm:text-[17px] md:text-lg">
             {heading}
+            {attrs.type === "live" ? <LiveRecordingTag /> : null}
           </h3>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs leading-relaxed text-[#64748B] sm:mt-3.5 sm:gap-x-5 sm:text-[13px]">
             <span className="inline-flex items-center gap-1.5">

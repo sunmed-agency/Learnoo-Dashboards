@@ -906,7 +906,9 @@ export interface ChapterAttributes {
 
 
 
-  type?: 'chapter' | 'note';
+  live_room_id?: string | null;
+  live?: ChapterLiveInfo | null;
+  type?: 'chapter' | 'note' | 'live';
 
   note_type?: 'summary' | 'highlight' | 'key_point' | 'important_notice' | null;
 
@@ -1045,7 +1047,7 @@ export interface CreateChapterRequest {
 
 
 
-  type?: 'chapter' | 'note';
+  type?: 'chapter' | 'note' | 'live';
 
   note_type?: 'summary' | 'highlight' | 'key_point' | 'important_notice' | null;
 
@@ -1114,7 +1116,7 @@ export interface UpdateChapterRequest {
 
 
 
-  type?: 'chapter' | 'note';
+  type?: 'chapter' | 'note' | 'live';
 
   note_type?: 'summary' | 'highlight' | 'key_point' | 'important_notice' | null;
 
@@ -2760,7 +2762,21 @@ export interface UpdateLibraryRequest {
 
 
 
+export interface LiveRoomLesson {
+  id: string; lecture_id: string; lecture_title: string | null; course_id: string;
+  video_status: string | null; has_video: boolean;
+}
+
+/** A live session's lesson: its session while it runs, the recording afterwards. */
+export interface ChapterLiveInfo {
+  id: string; title: string; status: 'draft' | 'upcoming' | 'live' | 'ended';
+  started_at: string | null; ended_at: string | null; host_started_at: string | null;
+  recording: 'none' | 'preparing' | 'ready';
+}
+
 export interface LiveRoomAttributes {
+  /** The session's lesson in its subject's curriculum (after the session it plays the recording). */
+  lesson?: LiveRoomLesson | null;
 
 
 
@@ -2958,6 +2974,9 @@ export type LiveRoom = JsonApiData<LiveRoomAttributes>;
 
 
 export interface CreateLiveRoomRequest {
+  /** The lecture the session's lesson goes in; or `new_lecture` for a new lecture named after it. */
+  lecture_id?: number;
+  new_lecture?: boolean;
 
   is_public?: string;
 

@@ -1033,7 +1033,8 @@ export const liveRoomsApi = {
   removeParticipant: (id: number | string, userId: string, block = true) =>
     post<{ data: unknown }>(`/v1/live-room/${id}/participants/${userId}/remove`, { block }),
   recordingStart: (id: number | string) => post<{ data: LiveState }>(`/v1/live-room/${id}/recording/start`),
-  recordingStop: (id: number | string) => post<{ data: LiveState }>(`/v1/live-room/${id}/recording/stop`),
+  /** `pause`: keep what was recorded and wait for the rest; without it the recording is final. */
+  recordingStop: (id: number | string, pause = false) => post<{ data: LiveState }>(`/v1/live-room/${id}/recording/stop`, { pause }),
   attendance: (id: number | string) => get<{ data: LiveAttendanceRow[] }>(`/v1/live-room/${id}/attendance`),
   polls: (id: number | string) => get<{ data: LivePoll[] }>(`/v1/live-room/${id}/polls`),
   pollCreate: (id: number | string, question: string, options: string[]) =>
@@ -1046,6 +1047,9 @@ export const liveRoomsApi = {
   breakoutsClose: (id: number | string) => del<{ data: LiveState }>(`/v1/live-room/${id}/breakouts`),
   myBreakout: (id: number | string) => get<{ data: { number: number; name: string } | null }>(`/v1/live-room/${id}/breakout`),
   recordings: (id: number | string) => get<{ data: LiveRecording[] }>(`/v1/live-room/${id}/recordings`),
+  /** Show or hide a recording in the session's lesson video (staff). */
+  recordingPublish: (id: number | string, recordingId: number, published: boolean) =>
+    post<{ data: unknown }>(`/v1/live-room/${id}/recordings/${recordingId}/publish`, { published }),
 };
 
 /** What the join endpoint hands out: where the LiveKit room is and what this person may do there. */
@@ -1073,6 +1077,7 @@ export interface LiveState {
   enable_chat: boolean;
   waiting_room: boolean;
   recording: boolean;
+  recording_paused?: boolean;
   breakouts: { number: number; name: string; user_ids: string[] }[];
 }
 
@@ -1089,6 +1094,8 @@ export interface LivePoll {
 
 export interface LiveRecording {
   id: number; status: string; published: boolean; started_at: string | null; duration_seconds: number | null; size: number | null;
+  /** Staff only: a short-lived link to play it. */
+  url?: string | null;
 }
 
 // ============================================
@@ -2048,6 +2055,12 @@ export const videoSettingsApi = {
   get: () => get<{ sleep_per_minute?: number; view_percent?: number }>('/v1/video-settings'),
 };
 /** The owner's view rule: the share of a video a student must reach for a view to count. */
+/** Owner: how many live sessions may run at the same time (default 3). */
+export const liveSettingsApi = {
+  get: () => get<{ live_limit: number; default: number }>('/v1/owner/live-settings'),
+  update: (live_limit: number) => put<{ live_limit: number; default: number }>('/v1/owner/live-settings', { live_limit }),
+};
+
 export const viewSettingsApi = {
   get: () => get<{ view_percent: number }>('/v1/owner/view-settings'),
   update: (view_percent: number) => put<{ view_percent: number }>('/v1/owner/view-settings', { view_percent }),

@@ -11,6 +11,8 @@ export const TOPIC = {
   reaction: 'learnoo.reaction',
   /** The host tells everyone to reload something: polls, breakouts, state. */
   refresh: 'learnoo.refresh',
+  /** Sent by the server to a student just before taking them out. */
+  removed: 'learnoo.removed',
 } as const;
 
 export interface ChatMessage { id: string; text: string; ts: number }
@@ -54,6 +56,8 @@ export interface RoomMeta {
   chat: boolean;
   waiting_room: boolean;
   started: boolean;
+  /** The host paused the recording; it goes on when they resume. */
+  recording_paused?: boolean;
   breakouts: { number: number; name: string; user_ids: string[] }[];
 }
 

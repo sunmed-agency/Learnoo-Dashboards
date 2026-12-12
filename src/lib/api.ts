@@ -180,14 +180,25 @@ function buildUrl(path: string): string {
   return `${baseUrl}${cleanPath}`;
 }
 
+/** Why the API ended a session → the reason /api/auth/session-end understands. */
+export function sessionEndReason(code: unknown): 'inactive' | 'device-changed' | 'web-revoked' | 'app-only' | 'expired' {
+  if (code === 'account_inactive') return 'inactive';
+  if (code === 'device_session_revoked') return 'device-changed';
+  if (code === 'web_session_revoked') return 'web-revoked';
+  if (code === 'app_only_mode') return 'app-only';
+  return 'expired';
+}
+
 async function handleResponse<T>(response: Response, skipAuthRedirect: boolean = false): Promise<T> {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     // Handle unauthorized errors - redirect to login (unless skipped)
-    if ((response.status === 401) && !skipAuthRedirect) {
+    // "App only" (a student on the website) ends the website session too.
+    const appOnly = response.status === 403 && errorData.code === 'app_only_mode';
+    if ((response.status === 401 || appOnly) && !skipAuthRedirect) {
       if (typeof window !== 'undefined') {
         if (typeof document !== 'undefined') document.querySelectorAll<HTMLMediaElement>('video, audio').forEach(media => media.pause());
-        window.location.replace(`/api/auth/session-end?reason=${errorData.code === 'account_inactive' ? 'inactive' : errorData.code === 'device_session_revoked' ? 'device-changed' : 'expired'}`);
+        window.location.replace(`/api/auth/session-end?reason=${sessionEndReason(errorData.code)}`);
       }
     }
 
@@ -1473,6 +1484,9 @@ export const platformFeatureApi = {
     formData.append('value', file);
     return postMultipart<ApiResponse<PlatformFeature[]>>('/v1/feature/store-or-update', formData);
   },
+
+  /** Signs every student out of the website; students in the app stay signed in. */
+  revokeWebSessions: () => post<{ message: string; data: { revoked_at: number } }>('/v1/owner/web-sessions/revoke', {}),
 };
 
 

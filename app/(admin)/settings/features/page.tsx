@@ -33,6 +33,7 @@ import { usePlatformFeature, useUpdatePlatformFeature } from '@/src/hooks';
 
 import toast, { Toaster } from 'react-hot-toast';
 import { useTx } from '@/src/lib/ui-text';
+import AppOnlyCard from './AppOnlyCard';
 
 
 
@@ -467,6 +468,11 @@ export default function FeatureControlPage() {
       </div>
 
 
+
+      <AppOnlyCard
+        value={features?.find((f) => f.attributes.key === 'feature_app_only_mode')?.attributes.value}
+        revokedAt={features?.find((f) => f.attributes.key === 'web_sessions_revoked_at')?.attributes.value}
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 

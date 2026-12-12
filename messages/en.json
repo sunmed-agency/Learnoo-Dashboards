@@ -369,7 +369,8 @@
         "loginFailed": "Login failed",
         "noToken": "No token received",
         "noPermission": "You do not have permission to access this platform"
-      }
+      },
+      "webRevoked": "You were signed out of the browser. Download the Learnoo app and sign in there with the same phone number."
     },
     "parentLogin": {
       "title": "Parent Sign In",
@@ -2121,6 +2122,44 @@
       "feature_screen_share_max_resolution": {
         "name": "Limit Screen Share Resolution",
         "description": "Restrict screen sharing to maximum width and height."
+      }
+    },
+    "appOnly": {
+      "title": "App only (final review period)",
+      "description": "Send students to the Learnoo app instead of the website. Teachers and staff are not affected.",
+      "preview": "Preview the page",
+      "modeName": "Turn on \"App only\"",
+      "modeDescription": "Students who sign in on the website see a \"download the app\" page and cannot use the website.",
+      "statusOn": "On: students use the app only",
+      "statusOff": "Off: the website is open to students",
+      "revokeName": "Sign students out of browsers",
+      "revokeDescription": "Signs out every student using the website now. Students in the app stay signed in.",
+      "revokeButton": "Sign out all browsers",
+      "revoking": "Signing out...",
+      "revoked": "All students were signed out of browsers.",
+      "lastRevoked": "Last time: {date}",
+      "neverRevoked": "Not done yet.",
+      "turnedOn": "\"App only\" is on.",
+      "turnedOff": "\"App only\" is off; the website is open to students again.",
+      "failed": "Something went wrong, please try again.",
+      "cancel": "Cancel",
+      "working": "Working...",
+      "confirm": {
+        "on": {
+          "title": "Turn on \"App only\"?",
+          "text": "Students will not be able to use the website and will see the app download page. Students on the website now are sent to that page on their next click.",
+          "action": "Turn on"
+        },
+        "off": {
+          "title": "Turn off \"App only\"?",
+          "text": "The website will be open to students again.",
+          "action": "Turn off"
+        },
+        "revoke": {
+          "title": "Sign every student out of browsers?",
+          "text": "Every student on the website is signed out right away. Students in the app are not affected. If \"App only\" is off, they can sign in on the website again.",
+          "action": "Sign out"
+        }
       }
     }
   },
@@ -4001,5 +4040,33 @@
     "examHint": "Send this link to your students. It opens the exam in the Learnoo app, or on the website if the app is not installed.",
     "liveHint": "Send this link to your students. It opens the live session in the Learnoo app, or on the website if the app is not installed.",
     "done": "Done"
+  },
+  "appOnly": {
+    "badge": "Final reviews have started 🎯",
+    "greeting": "Dear student,",
+    "message": "As the final reviews are now being released, Learnoo is available through the mobile app only for now, so you get an outstanding, smooth learning experience at the most important time of the year.",
+    "downloadTitle": "Download the Learnoo app now",
+    "downloadHint": "Pick the store for your phone",
+    "storeLabel": "Download Learnoo from {store} (opens in a new window)",
+    "benefits": {
+      "fast": {
+        "title": "Faster, sharper videos",
+        "text": "Lessons play in higher quality without stuttering."
+      },
+      "offline": {
+        "title": "Study without internet",
+        "text": "Download lessons to your phone and watch any time."
+      },
+      "notify": {
+        "title": "A notification for every review",
+        "text": "Hear about every new review or exam the moment it is out."
+      },
+      "focus": {
+        "title": "Everything in one place",
+        "text": "Your subjects, reviews and exams in one simple app."
+      }
+    },
+    "sameAccount": "Sign in to the app with the same phone number you use here.",
+    "backToLogin": "Back to sign-in"
   }
 }

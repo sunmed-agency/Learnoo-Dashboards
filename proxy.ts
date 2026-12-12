@@ -86,7 +86,8 @@ export function proxy(request: NextRequest) {
 function routeRequest(request: NextRequest): NextResponse {
   const pathname = normalizePathname(request.nextUrl.pathname);
   // Public legal pages: open to everyone, signed in or not (Google's OAuth review reads them).
-  if (pathname === '/privacy' || pathname === '/terms') {
+  // "App only": the page students are sent to when the website is closed to them.
+  if (pathname === '/privacy' || pathname === '/terms' || pathname === '/app-only') {
     return nextForRequest(request);
   }
   const zone = getRouteZone(pathname);

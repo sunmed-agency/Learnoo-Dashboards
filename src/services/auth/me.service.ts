@@ -1,12 +1,12 @@
 import getUserDataFromJWT from "@/lib/server.utils";
 import type { CurrentUser } from "@/src/interfaces/current-user.interface";
-import { API_BASE_URL } from "@/src/lib/api";
+import { API_BASE_URL, sessionEndReason } from "@/src/lib/api";
 
 export type GetCurrentUserResult = {
   success: boolean;
   data?: CurrentUser | null;
   message?: string;
-  sessionReason?: 'device-changed' | 'inactive' | 'expired';
+  sessionReason?: ReturnType<typeof sessionEndReason>;
 };
 
 export async function getCurrentUser(): Promise<GetCurrentUserResult> {
@@ -29,8 +29,8 @@ export async function getCurrentUser(): Promise<GetCurrentUserResult> {
 
     const body = await res.json().catch(() => ({}));
 
-    if (res.status === 401) {
-      return { success: false, data: null, sessionReason: body.code === 'account_inactive' ? 'inactive' : body.code === 'device_session_revoked' ? 'device-changed' : 'expired' };
+    if (res.status === 401 || (res.status === 403 && body.code === 'app_only_mode')) {
+      return { success: false, data: null, sessionReason: sessionEndReason(body.code) };
     }
 
     if (!res.ok) {

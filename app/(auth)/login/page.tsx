@@ -30,7 +30,8 @@ export default function LoginPage() {
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     if (sp.has('session')) {
-      setSessionNotice(sp.get('session') === 'inactive' ? 'accountInactive' : sp.get('session') === 'device-changed' ? 'deviceChanged' : 'sessionExpired');
+      const session = sp.get('session');
+      setSessionNotice(session === 'inactive' ? 'accountInactive' : session === 'device-changed' ? 'deviceChanged' : session === 'web-revoked' ? 'webRevoked' : 'sessionExpired');
       for (const key of ['pending_auth_token', 'pending_auth_user', 'pending_auth_meta', 'auth_flow', 'registration_onboarding']) sessionStorage.removeItem(key);
       useAuthStore.setState({ user: null, token: null, isAuthenticated: false, isLoading: false });
       sp.delete('session');
@@ -159,6 +160,11 @@ export default function LoginPage() {
       const next = new URLSearchParams(window.location.search).get('next');
       router.push(next ? `/verification-code?next=${encodeURIComponent(next)}` : '/verification-code');
     } catch (err: unknown) {
+      // "App only": students use the mobile app; the page with the store links explains it.
+      if (err instanceof ApiError && err.code === 'app_only_mode') {
+        router.replace('/app-only');
+        return;
+      }
       const message = getApiErrorMessage(err, t('errors.loginFailed'));
       if (err instanceof ApiError && err.code === 'device_transfer_required') setTransferToken(err.transferToken || '');
       else toast.error(message);

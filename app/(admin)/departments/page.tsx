@@ -62,6 +62,7 @@ import {
 import { useInstructors } from "@/src/hooks/useInstructors";
 import { useCurrentUser } from "@/src/hooks/useAuth";
 import { useStaffScope } from "@/src/hooks/useStaffScope";
+import { lessonKinds } from "@/src/lib/permissions";
 
 import { api, getApiErrorMessage } from "@/src/lib/api";
 
@@ -3226,6 +3227,11 @@ function EditModal({
 }: EditModalProps) {
   const tx = useTx();
   const t = useTranslations();
+  // A supervisor given only some lesson kinds changes only the files those kinds allow.
+  const { user: editingUser } = useCurrentUser();
+  const allowedKinds = lessonKinds(editingUser);
+  const canUploadVideo = allowedKinds.includes("video-pdf") || allowedKinds.includes("video");
+  const canUploadPdf = allowedKinds.includes("video-pdf") || allowedKinds.includes("pdf");
   const [formData, setFormData] = useState<Record<string, any>>(() => {
     switch (node.type) {
       case "university":
@@ -4127,7 +4133,7 @@ function EditModal({
               <div className="grid grid-cols-2 gap-4">
                 {/* Video Upload */}
 
-                <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+                <div className={`bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 ${canUploadVideo ? "" : "hidden"}`}>
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                     <FileVideo className="w-4 h-4 text-orange-500" />
                     {tx("Video")}
@@ -4257,7 +4263,7 @@ function EditModal({
 
               {/* Attachments Upload */}
 
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+              <div className={`bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3 ${canUploadPdf ? "" : "hidden"}`}>
                 <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-500" />
                   {tx("Attachments")}

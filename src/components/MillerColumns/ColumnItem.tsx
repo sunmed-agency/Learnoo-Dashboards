@@ -20,7 +20,7 @@ import {
 import type { TreeNode } from "./useMillerState";
 import { useCurrentUser } from "@/src/hooks/useAuth";
 import { useStaffScope } from "@/src/hooks/useStaffScope";
-import { canTree } from "@/src/lib/permissions";
+import { canTree, lessonKinds, type LessonKind } from "@/src/lib/permissions";
 import { useTx } from '@/src/lib/ui-text';
 import { LiveLessonTag } from '@/components/live-sessions/LiveLessonInfo';
 import type { Chapter } from '@/src/types';
@@ -217,7 +217,7 @@ export function ColumnItem({
           <div className="relative">
             <ActionBtn
               ref={addButtonRef}
-              hidden={!canTree(user, "chapter", "create")}
+              hidden={!canTree(user, "chapter", "create") || lessonKinds(user).length === 0}
               onClick={() => openDropdown()}
               title={tx("Add Lesson")}
               className={addDropdownOpen ? "text-orange-600 bg-orange-100" : "text-orange-400 hover:bg-orange-50"}
@@ -242,7 +242,7 @@ export function ColumnItem({
                       { label: "Video Only", subType: "video" },
                       { label: "PDF Only", subType: "pdf" },
                       // { label: "Rich Text", subType: "rich-text" },
-                    ].map(({ label, subType }) => (
+                    ].filter(({ subType }) => lessonKinds(user).includes(subType as LessonKind)).map(({ label, subType }) => (
                       <button
                         key={subType}
                         onClick={(e) => {

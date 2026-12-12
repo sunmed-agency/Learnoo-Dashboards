@@ -8,6 +8,7 @@ export type PermissionKey =
   | 'dashboard.view' | 'finance.view'
   | 'structure.view' | 'structure.create' | 'structure.edit' | 'structure.delete'
   | 'content.create' | 'content.edit' | 'content.delete' | 'content.approve'
+  | 'lessons.video_pdf' | 'lessons.video' | 'lessons.pdf'
   | 'views.view' | 'views.adjust'
   | 'exams.view' | 'exams.create' | 'exams.edit' | 'exams.delete' | 'exams.results' | 'exams.grade'
   | 'live.view' | 'live.create' | 'live.edit' | 'live.delete'
@@ -51,6 +52,15 @@ export function can(user: UserLike, key: string): boolean {
   const granted = supervisorPermissions(user);
   if (granted === null) return true;
   return key.split('|').some((k) => granted.includes(k));
+}
+
+/** The lesson upload choices (as in "add lesson"). */
+export type LessonKind = 'video-pdf' | 'video' | 'pdf';
+const LESSON_KINDS: [LessonKind, string][] = [['video-pdf', 'lessons.video_pdf'], ['video', 'lessons.video'], ['pdf', 'lessons.pdf']];
+
+/** The lesson kinds this account may upload: all three unless a supervisor was given fewer (the server checks the same). */
+export function lessonKinds(user: UserLike): LessonKind[] {
+  return LESSON_KINDS.filter(([, key]) => can(user, key)).map(([kind]) => kind);
 }
 
 /** Which permission opens each dashboard page (first matching prefix wins). */

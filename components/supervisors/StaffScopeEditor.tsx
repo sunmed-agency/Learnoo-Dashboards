@@ -14,6 +14,20 @@ import api, { getApiErrorMessage, type StaffScope, type StaffScopeTree, type Sta
  */
 
 type Key = `${StaffScopeType}:${number}`;
+
+/** A slow or dropped connection must not spin forever: give up after 15 seconds (react-query retries). */
+const NETWORK_TIMEOUT = 'staff-scope-timeout';
+function withTimeout<T>(request: Promise<T>): Promise<T> {
+  return Promise.race([request, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(NETWORK_TIMEOUT)), 15000))]);
+}
+/** "Failed to fetch" and the timeout mean the connection, not the data. */
+function loadError(error: unknown, ar: boolean, fallback: string): string {
+  const message = error instanceof Error ? error.message : '';
+  if (message === NETWORK_TIMEOUT || /failed to fetch|network|load failed/i.test(message)) {
+    return ar ? 'الاتصال بالإنترنت فصل أو بطيء، فماقدرناش نحمّل. اتأكد من النت ودوس «حاول تاني».' : 'The internet connection dropped or is slow. Check it and press Retry.';
+  }
+  return getApiErrorMessage(error, fallback);
+}
 const key = (type: StaffScopeType, id: number): Key => `${type}:${id}`;
 
 const KINDS: Record<string, { ar: string; en: string; icon: React.ElementType }> = {
@@ -41,8 +55,8 @@ export default function StaffScopeEditor({ account, onClose, onSaved }: Props) {
   const [search, setSearch] = useState('');
   const [lectureNames, setLectureNames] = useState<Record<number, { title: string; course_id: number }>>({});
 
-  const treeQuery = useQuery({ queryKey: ['staff-scope-tree'], queryFn: () => api.staffScope.tree(), staleTime: 60 * 1000 });
-  const scopeQuery = useQuery({ queryKey: ['staff-scope', account.id], queryFn: () => api.staffScope.get(account.id) });
+  const treeQuery = useQuery({ queryKey: ['staff-scope-tree'], queryFn: () => withTimeout(api.staffScope.tree()), staleTime: 60 * 1000, retry: 2 });
+  const scopeQuery = useQuery({ queryKey: ['staff-scope', account.id], queryFn: () => withTimeout(api.staffScope.get(account.id)), retry: 2 });
 
   const saved = scopeQuery.data?.data;
   const initial = useMemo(() => new Set<Key>(saved ? [
@@ -92,10 +106,10 @@ export default function StaffScopeEditor({ account, onClose, onSaved }: Props) {
   const toggleOpen = (k: Key) => setOpen((prev) => { const next = new Set(prev); if (next.has(k)) next.delete(k); else next.add(k); return next; });
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       // A node already covered by a ticked branch above it adds nothing: leave it out.
       const ids = (type: StaffScopeType) => [...picked].filter((k) => k.startsWith(`${type}:`)).map((k) => Number(k.split(':')[1])).filter((id) => !coveredByParent(type, id));
-      return api.staffScope.save(account.id, { category: ids('category'), course: ids('course'), lecture: ids('lecture') });
+      return withTimeout(api.staffScope.save(account.id, { category: ids('category'), course: ids('course'), lecture: ids('lecture') }));
     },
     onSuccess: (res) => {
       toast.success(res.data.limited ? (ar ? 'النطاق اتحفظ' : 'Assignment saved') : (ar ? 'اتشال النطاق: بقى يشوف كل حاجة' : 'Assignment cleared: no limit'));
@@ -104,7 +118,7 @@ export default function StaffScopeEditor({ account, onClose, onSaved }: Props) {
       onSaved?.(res.data);
       onClose();
     },
-    onError: (error) => toast.error(getApiErrorMessage(error, ar ? 'ماقدرناش نحفظ النطاق' : 'Could not save the assignment')),
+    onError: (error) => toast.error(loadError(error, ar, ar ? 'ماقدرناش نحفظ النطاق' : 'Could not save the assignment')),
   });
 
   const term = search.trim().toLowerCase();
@@ -130,7 +144,7 @@ export default function StaffScopeEditor({ account, onClose, onSaved }: Props) {
   });
 
   const loading = treeQuery.isLoading || scopeQuery.isLoading;
-  const error = treeQuery.error ?? scopeQuery.error;
+  const error = treeQuery.isError ? treeQuery.error : scopeQuery.isError ? scopeQuery.error : null;
   const Chevron = ar ? ChevronLeft : ChevronRight;
 
   const row = (type: StaffScopeType, id: number, label: string, kind: string, depth: number, expandable: boolean, extra?: React.ReactNode) => {
@@ -217,7 +231,7 @@ export default function StaffScopeEditor({ account, onClose, onSaved }: Props) {
             <div className="space-y-2 px-2">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-8 animate-pulse rounded-lg bg-gray-100" />)}</div>
           ) : error ? (
             <div className="m-2 space-y-3 rounded-2xl border border-[#EEEEEE] p-4">
-              <p className="text-[14px] text-red-600">{getApiErrorMessage(error, ar ? 'ماقدرناش نحمّل المخطط الأكاديمي' : 'Could not load the academic plan')}</p>
+              <p className="text-[14px] text-red-600">{loadError(error, ar, ar ? 'ماقدرناش نحمّل المخطط الأكاديمي' : 'Could not load the academic plan')}</p>
               <button type="button" onClick={() => { treeQuery.refetch(); scopeQuery.refetch(); }} className="rounded-xl bg-[#2137D6]/5 px-4 py-2 text-[14px] font-semibold text-[#2137D6] hover:bg-[#2137D6]/10">{ar ? 'حاول تاني' : 'Retry'}</button>
             </div>
           ) : index.roots.length === 0 ? (
@@ -251,7 +265,7 @@ function CourseLectures({ courseId, depth, onLoaded, render, ar }: {
   onLoaded: (list: { id: number; title: string; course_id: number }[]) => void;
   render: (lecture: { id: number; title: string }) => React.ReactNode;
 }) {
-  const { data, isLoading, isError } = useQuery({ queryKey: ['staff-scope-lectures', courseId], queryFn: () => api.staffScope.lectures(courseId), staleTime: 60 * 1000 });
+  const { data, isLoading, isError } = useQuery({ queryKey: ['staff-scope-lectures', courseId], queryFn: () => withTimeout(api.staffScope.lectures(courseId)), staleTime: 60 * 1000, retry: 2 });
   const list = data?.data;
   useEffect(() => { if (list) onLoaded(list); }, [list]); // eslint-disable-line react-hooks/exhaustive-deps
   const pad = { paddingInlineStart: depth * 20 + 30 };

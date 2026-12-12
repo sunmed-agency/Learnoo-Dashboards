@@ -2035,6 +2035,8 @@ export const staffScopeApi = {
   lectures: (courseId: number) => get<{ data: { id: number; title: string; course_id: number }[] }>('/v1/owner/staff-scope-tree/lectures', { course_id: courseId }),
   get: (userId: string) => get<{ data: StaffScope }>(`/v1/owner/staff-scope/${userId}`),
   save: (userId: string, data: Pick<StaffScope, 'category' | 'course' | 'lecture'>) => put<{ data: StaffScope }>(`/v1/owner/staff-scope/${userId}`, data),
+  /** Yourself: the ids you may change; null = not limited. */
+  mine: () => get<{ data: { categories: number[]; courses: number[]; lectures: number[] } | null }>('/v1/auth/staff-scope'),
 };
 export interface PendingActivationFilters { phone?: string; item_type?: string; course_id?: number }
 export interface PendingActivationPage { data: { id: number; phone: string; item_type: string; title: string | null; category_path: string[]; created_at: string | null }[]; total: number; last_page: number }

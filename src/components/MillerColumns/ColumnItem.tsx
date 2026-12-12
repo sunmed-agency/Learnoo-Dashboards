@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import type { TreeNode } from "./useMillerState";
 import { useCurrentUser } from "@/src/hooks/useAuth";
+import { useStaffScope } from "@/src/hooks/useStaffScope";
 import { canTree } from "@/src/lib/permissions";
 import { useTx } from '@/src/lib/ui-text';
 
@@ -120,7 +121,10 @@ export function ColumnItem({
   const tx = useTx();
   const locale = useLocale();
   const { user } = useCurrentUser();
-  // Supervisors see only the add / edit / delete buttons they were given (per section).
+  // Supervisors see only the add / edit / delete buttons they were given (per section), and staff
+  // assigned to part of the plan only inside it.
+  const { canNode } = useStaffScope();
+  const changeable = canNode(item.id, (item.data as { attributes?: { course_id?: number | string | null } } | undefined)?.attributes?.course_id);
   const hasChildren = item.children && item.children.length > 0;
   const [addDropdownOpen, setAddDropdownOpen] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
@@ -319,7 +323,7 @@ export function ColumnItem({
       </div>
 
       {/* Row 2: action buttons — each one only for those allowed to do it */}
-      <div className="flex items-center gap-0.5">
+      <div className={`flex items-center gap-0.5 ${changeable ? "" : "hidden"}`}>
         {renderAddButtons()}
         {renderCopyMove()}
 

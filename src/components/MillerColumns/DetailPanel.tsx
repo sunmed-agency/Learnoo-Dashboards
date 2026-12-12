@@ -25,6 +25,7 @@ import type { Course, Lecture, Chapter, Note } from "@/src/types";
 import { ChapterPreview } from "./ChapterPreview";
 import { StudentSelector } from "./StudentSelector";
 import { useCurrentUser } from "@/src/hooks/useAuth";
+import { useStaffScope } from "@/src/hooks/useStaffScope";
 import { can, canTree } from "@/src/lib/permissions";
 
 interface DetailPanelProps {
@@ -102,6 +103,8 @@ export function DetailPanel({
   const locale = useLocale();
   // Supervisors: tree read-only unless "structure.manage"; activation boxes per permission.
   const { user } = useCurrentUser();
+  const { canNode } = useStaffScope();
+  const changeable = canNode(node.id, (node.data as { attributes?: { course_id?: number | string | null } } | undefined)?.attributes?.course_id);
   const canCodes = can(user, "codes.create");
   const canSheet = can(user, "activation.sheet");
   const canViewers = can(user, "views.view");
@@ -711,8 +714,8 @@ export function DetailPanel({
         )}
       </div>
 
-      {/* Footer Actions */}
-      <div className="p-3 border-t border-gray-200 bg-gray-50 flex-shrink-0 flex gap-2 flex-wrap">
+      {/* Footer Actions (staff assigned to part of the plan: only inside it) */}
+      <div className={`p-3 border-t border-gray-200 bg-gray-50 flex-shrink-0 flex gap-2 flex-wrap ${changeable ? "" : "hidden"}`}>
         {node.type === "chapter" && (
           <>
             {canTree(user, "chapter", "create") && <>

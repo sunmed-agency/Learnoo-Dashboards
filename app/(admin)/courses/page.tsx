@@ -11,6 +11,7 @@ import type { Course } from '@/src/types';
 import toast from 'react-hot-toast';
 import { coursesApi } from '@/src/lib/api';
 import { useCurrentUser } from '@/src/hooks/useAuth';
+import { useStaffScope } from '@/src/hooks/useStaffScope';
 import { can, isSupervisor } from '@/src/lib/permissions';
 
 // Helper function to transform API course data to CourseCard props
@@ -53,6 +54,8 @@ export default function CoursesPage() {
   const { data: courses, isLoading, error, refetch } = useCourses({});
   const { mutate: deleteCourse } = useDeleteCourse();
   const { role, user } = useCurrentUser();
+  // Staff assigned to part of the plan add, edit and delete subjects only inside it.
+  const { canCourse, canAddCourse } = useStaffScope();
   // The Owner, or a supervisor the Owner gave "approve subjects" (same rule as the API).
   const canReview = role === 'Super Admin' || (isSupervisor(user) && can(user, 'content.approve'));
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -114,13 +117,13 @@ export default function CoursesPage() {
           <h1 className="text-2xl font-bold text-[#1E293B]">{t('courses.pageTitle')}</h1>
           <p className="text-sm text-[#64748B] mt-0.5">{t('courses.pageDescription')}</p>
         </div>
-        <Link
+        {canAddCourse && <Link
           href="/courses/add"
           className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
         >
           <Plus className="w-4 h-4" />
           {t('courses.createCourse')}
-        </Link>
+        </Link>}
       </div>
 
       {/* Filters */}
@@ -217,8 +220,8 @@ export default function CoursesPage() {
                 <CourseCard
                   {...cardProps}
                   onView={() => window.location.href = `/courses/${cardProps.id}`}
-                  onEdit={() => window.location.href = `/courses/${cardProps.id}/edit`}
-                  onDelete={() => handleDelete(cardProps.id)}
+                  onEdit={canCourse(cardProps.id) ? () => window.location.href = `/courses/${cardProps.id}/edit` : undefined}
+                  onDelete={canCourse(cardProps.id) ? () => handleDelete(cardProps.id) : undefined}
                   onReview={() => window.location.href = `/courses/${cardProps.id}#course-review`}
                 />
                 </div>

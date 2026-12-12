@@ -115,12 +115,12 @@ export const CourseCard: React.FC<CourseCardProps> = ({
           <button onClick={(e) => { e.stopPropagation(); onView?.(); }} className="p-1.5 text-[#94A3B8] hover:text-[#2137D6] hover:bg-blue-50 rounded-lg transition-colors">
             <Eye className="w-4 h-4" />
           </button>
-          <button onClick={(e) => { e.stopPropagation(); onEdit?.(); }} className="p-1.5 text-[#94A3B8] hover:text-[#2137D6] hover:bg-blue-50 rounded-lg transition-colors">
+          {onEdit && <button onClick={(e) => { e.stopPropagation(); onEdit(); }} className="p-1.5 text-[#94A3B8] hover:text-[#2137D6] hover:bg-blue-50 rounded-lg transition-colors">
             <Edit2 className="w-4 h-4" />
-          </button>
-          <button onClick={(e) => { e.stopPropagation(); onDelete?.(); }} className="p-1.5 text-[#94A3B8] hover:text-[#EF4444] hover:bg-red-50 rounded-lg transition-colors">
+          </button>}
+          {onDelete && <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="p-1.5 text-[#94A3B8] hover:text-[#EF4444] hover:bg-red-50 rounded-lg transition-colors">
             <Trash2 className="w-4 h-4" />
-          </button>
+          </button>}
         </div>
         </div>
       </div>

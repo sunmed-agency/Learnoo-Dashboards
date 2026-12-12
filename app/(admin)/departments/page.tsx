@@ -61,6 +61,7 @@ import {
 
 import { useInstructors } from "@/src/hooks/useInstructors";
 import { useCurrentUser } from "@/src/hooks/useAuth";
+import { useStaffScope } from "@/src/hooks/useStaffScope";
 
 import { api, getApiErrorMessage } from "@/src/lib/api";
 
@@ -808,6 +809,9 @@ function TreeItem({
   const t = useTranslations();
 
   const { role } = useCurrentUser();
+  // Staff assigned to part of the plan: add / edit / delete / move only inside it (the rest is read only).
+  const { canNode } = useStaffScope();
+  const changeable = canNode(node.id, (node.data as Note | undefined)?.attributes?.course_id);
   const [isAddDropdownOpen, setIsAddDropdownOpen] = useState(false);
 
   const isExpanded = expanded.has(node.id);
@@ -821,7 +825,7 @@ function TreeItem({
 
   const isDraft = node.meta?.status === "draft";
 
-  const isDraggable = node.type === "department";
+  const isDraggable = node.type === "department" && changeable;
 
   const isDragging = draggedNodeId === node.id;
 
@@ -1039,7 +1043,7 @@ function TreeItem({
         {/* Actions */}
 
         <div
-          className="flex items-center gap-1"
+          className={`flex items-center gap-1 ${changeable ? "" : "hidden"}`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Add child buttons */}
@@ -1249,6 +1253,8 @@ export default function DepartmentsPage() {
   const ar = useLocale() === "ar";
   const { role, canUseActivations } = useCurrentUser();
   const isInstructor = role === 'Instructor';
+  // Staff assigned to part of the plan never add a university (nothing above it is theirs).
+  const { canAddTopLevel } = useStaffScope();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -2631,7 +2637,7 @@ export default function DepartmentsPage() {
           </p>
         </div>
 
-        {!isInstructor ? <>
+        {!isInstructor && canAddTopLevel ? <>
           <button
             onClick={() => handleAdd("university")}
             className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"

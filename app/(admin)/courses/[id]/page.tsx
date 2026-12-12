@@ -27,6 +27,7 @@ import { useParams } from 'next/navigation';
 import { StatCard } from '@/components/StatCard';
 import { ProgressBar } from '@/components/ProgressBar';
 import { useCourse } from '@/src/hooks/useCourses';
+import { useStaffScope } from '@/src/hooks/useStaffScope';
 import CourseApprovalPanel from '@/components/CourseApprovalPanel';
 import { useLectures } from '@/src/hooks/useLectures';
 import { useCodes, useActivateCode, useUploadPreActivation } from '@/src/hooks';
@@ -47,6 +48,7 @@ export default function CourseDetailPage() {
   const { data: students } = useStudents();
   const { canUseActivations, role } = useCurrentUser();
   const isInstructor = role === 'Instructor';
+  const { canCourse } = useStaffScope();
   const basePath = isInstructor ? '/doctor' : '';
   const fileInputRef = useRef<HTMLInputElement>(null);
   const preactivationFileRef = useRef<HTMLInputElement>(null);
@@ -223,7 +225,7 @@ export default function CourseDetailPage() {
           >
             {t('courses.view.manageContent')}
           </Link>
-          {!isInstructor && <Link
+          {!isInstructor && canCourse(id as string) && <Link
             href={`/courses/${id}/edit`}
             className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
           >

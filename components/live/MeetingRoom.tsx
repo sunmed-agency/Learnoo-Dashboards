@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ConnectionState, RoomEvent, type Participant, type RemoteParticipant } from 'livekit-client';
+import { ConnectionState, RoomEvent, Track, type LocalTrack, type Participant, type RemoteParticipant } from 'livekit-client';
 import { useConnectionState, useIsRecording, useLocalParticipant, useLocalParticipantPermissions, useParticipants, useRoomContext, useRoomInfo } from '@livekit/components-react';
 import { BarChart3, Circle, ClipboardList, Hand, LayoutGrid, LogOut, Maximize, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal, PenLine, Play, PhoneOff, Smile, Split, Users, Video, VideoOff, Pause, Square } from 'lucide-react';
 import { api, type LiveJoin } from '@/src/lib/api';
@@ -14,6 +14,15 @@ import type { LiveText } from './text';
 type Panel = 'chat' | 'participants' | 'polls' | 'breakouts' | 'attendance' | null;
 
 interface FloatingReaction { id: number; emoji: string; name: string; left: number }
+
+/** The browser's answer, in words a teacher can act on. */
+function deviceError(error: unknown, t: LiveText): string {
+  const name = (error as { name?: string })?.name ?? '';
+  if (name === 'NotAllowedError' || name === 'SecurityError') return t.errorDevicesDenied;
+  if (name === 'NotReadableError' || name === 'AbortError') return t.errorDevicesBusy;
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return t.errorDevicesMissing;
+  return name ? `${t.errorDevices} (${name})` : t.errorDevices;
+}
 
 export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onMoveBreakout }: {
   roomId: number | string;
@@ -146,8 +155,20 @@ export default function MeetingRoom({ roomId, join, t, onLeave, onEndForAll, onM
     return () => window.clearInterval(id);
   }, []);
 
-  const toggleMic = () => canTalk && localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled).catch(() => flash(t.errorDevices));
-  const toggleCam = () => canTalk && localParticipant.setCameraEnabled(!isCameraEnabled).catch(() => flash(t.errorDevices));
+  // Turning the mic / camera back on: if the browser refuses the old track
+  // (Safari on iPad ends it while it is off), drop it and ask for a new one,
+  // and say exactly what the browser answered if that fails too.
+  const setDevice = async (source: Track.Source.Microphone | Track.Source.Camera, on: boolean) => {
+    const apply = () => (source === Track.Source.Microphone ? localParticipant.setMicrophoneEnabled(on) : localParticipant.setCameraEnabled(on));
+    try { await apply(); return; } catch (first) {
+      if (!on) { flash(deviceError(first, t)); return; }
+    }
+    const stale = localParticipant.getTrackPublication(source)?.track;
+    if (stale) await localParticipant.unpublishTrack(stale as LocalTrack, true).catch(() => undefined);
+    try { await apply(); } catch (second) { flash(deviceError(second, t)); }
+  };
+  const toggleMic = () => canTalk && void setDevice(Track.Source.Microphone, !isMicrophoneEnabled);
+  const toggleCam = () => canTalk && void setDevice(Track.Source.Camera, !isCameraEnabled);
   const toggleShare = async () => {
     if (board) setBoard(false);
     // iPad / iPhone browsers and Android tablets cannot share their screen at all (no getDisplayMedia).

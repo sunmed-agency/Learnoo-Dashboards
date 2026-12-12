@@ -1946,6 +1946,8 @@ export interface Supervisor {
   full_access?: boolean;
   permission_profile?: { id: number; name: string } | null;
   actions_30_days?: number; last_action_at?: string | null; last_seen_at?: string | null;
+  /** What the supervisor is assigned to; empty = everything their permissions allow. */
+  scope_items?: StaffScope['items'];
 }
 export interface SupervisorInput { first_name?: string; last_name?: string; email?: string; phone?: string | null; password?: string; active?: boolean; permissions?: string[]; full_access?: boolean; permission_profile_id?: number | null }
 export const supervisorsApi = {
@@ -1955,6 +1957,22 @@ export const supervisorsApi = {
   update: (id: string, data: SupervisorInput) => put<{ data: Supervisor }>(`/v1/owner/supervisors/${id}`, data),
   remove: (id: string) => del<unknown>(`/v1/owner/supervisors/${id}`),
   activity: (id: string, page = 1) => get<{ data: StaffActivity[]; last_page: number }>(`/v1/owner/supervisors/${id}/activity`, { page }),
+};
+/** What a supervisor or teacher is assigned to (empty = no limit). */
+export type StaffScopeType = 'category' | 'course' | 'lecture';
+export interface StaffScope {
+  category: number[]; course: number[]; lecture: number[]; limited: boolean;
+  items: { type: StaffScopeType; id: number; kind: string; name: string; course?: string | null }[];
+}
+export interface StaffScopeTree {
+  categories: { id: number; name: string; type: string; parent_id: number | null }[];
+  courses: { id: number; title: string; category_id: number | null }[];
+}
+export const staffScopeApi = {
+  tree: () => get<{ data: StaffScopeTree }>('/v1/owner/staff-scope-tree'),
+  lectures: (courseId: number) => get<{ data: { id: number; title: string; course_id: number }[] }>('/v1/owner/staff-scope-tree/lectures', { course_id: courseId }),
+  get: (userId: string) => get<{ data: StaffScope }>(`/v1/owner/staff-scope/${userId}`),
+  save: (userId: string, data: Pick<StaffScope, 'category' | 'course' | 'lecture'>) => put<{ data: StaffScope }>(`/v1/owner/staff-scope/${userId}`, data),
 };
 export interface PendingActivationFilters { phone?: string; item_type?: string; course_id?: number }
 export interface PendingActivationPage { data: { id: number; phone: string; item_type: string; title: string | null; category_path: string[]; created_at: string | null }[]; total: number; last_page: number }
@@ -2056,6 +2074,7 @@ export const api = {
   dashboardOverview: dashboardOverviewApi,
   studentInsights: studentInsightsApi,
   supervisors: supervisorsApi,
+  staffScope: staffScopeApi,
   downloads: downloadsApi,
   timetable: timetableApi,
   notifications: notificationsApi,

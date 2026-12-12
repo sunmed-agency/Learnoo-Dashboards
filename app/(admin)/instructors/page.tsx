@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { 
   Search, 
   Plus, 
@@ -12,7 +12,9 @@ import {
   Phone,
   User,
   Key,
+  MapPin,
 } from 'lucide-react';
+import StaffScopeEditor from '@/components/supervisors/StaffScopeEditor';
 import Link from 'next/link';
 import { useInstructors, useDeleteInstructor, useResetInstructorPassword, useToggleCanUseActivations } from '@/src/hooks/useInstructors';
 import { TableSkeleton } from '@/src/components/ui/Skeleton';
@@ -36,6 +38,8 @@ export default function InstructorsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
+  const ar = useLocale() === 'ar';
+  const [scoping, setScoping] = useState<Student | null>(null);
 
   // Instant search (no debounce)
   useEffect(() => {
@@ -263,6 +267,15 @@ export default function InstructorsPage() {
                             <Key className="w-4 h-4" />
                           )}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => setScoping(instructor)}
+                          className="p-2 hover:bg-[#FFFBEB] rounded-lg transition-colors text-[#64748B] hover:text-[#D97706]"
+                          title={ar ? 'النطاق: الجامعات والكليات والمواد اللي يشتغل عليها' : 'Assignment: the universities, faculties and subjects they work on'}
+                          aria-label={ar ? 'النطاق' : 'Assignment'}
+                        >
+                          <MapPin className="w-4 h-4" />
+                        </button>
                         <Link
                           href={`/instructors/${instructor.id}/edit`}
                           className="p-2 hover:bg-[#F1F5F9] rounded-lg transition-colors text-[#64748B] hover:text-[#2137D6]"
@@ -321,6 +334,12 @@ export default function InstructorsPage() {
           </div>
         )}
       </div>
+      {scoping && (
+        <StaffScopeEditor
+          account={{ id: String(scoping.id), name: `${scoping.attributes.first_name ?? ''} ${scoping.attributes.last_name ?? ''}`.trim(), role: 'teacher' }}
+          onClose={() => setScoping(null)}
+        />
+      )}
     </div>
   );
 }

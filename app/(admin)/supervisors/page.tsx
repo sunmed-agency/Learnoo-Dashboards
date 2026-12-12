@@ -5,11 +5,12 @@ import { useLocale } from 'next-intl';
 import { useDebounce } from 'use-debounce';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast, { Toaster } from 'react-hot-toast';
-import { Activity, History, Pause, Pencil, Play, Plus, Search, ShieldCheck, Trash2, UserCheck, Users } from 'lucide-react';
+import { Activity, History, MapPin, Pause, Pencil, Play, Plus, Search, ShieldCheck, Trash2, UserCheck, Users } from 'lucide-react';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import api, { getApiErrorMessage, type PermissionCatalog, type Supervisor } from '@/src/lib/api';
 import SupervisorEditor from '@/components/supervisors/SupervisorEditor';
 import SupervisorActivity from '@/components/supervisors/SupervisorActivity';
+import StaffScopeEditor from '@/components/supervisors/StaffScopeEditor';
 import { can, isSupervisor } from '@/src/lib/permissions';
 
 const number = new Intl.NumberFormat('en-US');
@@ -27,6 +28,7 @@ export default function SupervisorsPage() {
   const [debouncedSearch] = useDebounce(search.trim(), 400);
   const [editing, setEditing] = useState<Supervisor | 'new' | null>(null);
   const [viewing, setViewing] = useState<Supervisor | null>(null);
+  const [scoping, setScoping] = useState<Supervisor | null>(null);
 
   const catalogQuery = useQuery({
     queryKey: ['supervisor-catalog'],
@@ -83,6 +85,19 @@ export default function SupervisorsPage() {
     return { text: ar ? (n === 1 ? 'صلاحية واحدة' : n === 2 ? 'صلاحيتين' : `${number.format(n)} صلاحيات`) : `${number.format(n)} permission${n === 1 ? '' : 's'}`, preset: false };
   };
 
+  // What the supervisor is assigned to: everything, or the first assigned item and how many more.
+  const scopeTag = (s: Supervisor) => {
+    const items = s.scope_items ?? [];
+    const text = items.length === 0 ? (ar ? 'كل الجامعات' : 'All universities')
+      : items.length === 1 ? items[0].name
+        : ar ? `${items[0].name} +${number.format(items.length - 1)}` : `${items[0].name} +${number.format(items.length - 1)}`;
+    return (
+      <button type="button" onClick={() => setScoping(s)} title={items.map((i) => i.name).join('، ')} className={`inline-flex max-w-[14rem] items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-semibold ${items.length ? 'bg-amber-50 text-amber-700' : 'bg-[#F3F4F6] text-[#4B5563]'}`}>
+        <MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{text}</span>
+      </button>
+    );
+  };
+
   const confirmDelete = (s: Supervisor) => {
     if (!window.confirm(ar ? `متأكد إنك عايز تمسح المشرف "${s.first_name} ${s.last_name}"؟ مش هيقدر يدخل تاني، وسجل نشاطه هيفضل محفوظ.` : `Delete supervisor "${s.first_name} ${s.last_name}"? They will no longer be able to sign in; their activity log is kept.`)) return;
     remove.mutate(s);
@@ -121,6 +136,7 @@ export default function SupervisorsPage() {
   const actions = (s: Supervisor) => (
     <div className="flex items-center gap-0.5">
       <button type="button" className={iconButton} onClick={() => openEditor(s)} aria-label={ar ? 'تعديل' : 'Edit'} title={ar ? 'تعديل' : 'Edit'}><Pencil className="h-4 w-4" /></button>
+      <button type="button" className={iconButton} onClick={() => setScoping(s)} aria-label={ar ? 'النطاق' : 'Assignment'} title={ar ? 'النطاق: الجامعات والكليات والمواد اللي يشتغل عليها' : 'Assignment: the universities, faculties and subjects they work on'}><MapPin className="h-4 w-4" /></button>
       <button type="button" className={iconButton} onClick={() => setViewing(s)} aria-label={ar ? 'النشاط' : 'Activity'} title={ar ? 'النشاط' : 'Activity'}><History className="h-4 w-4" /></button>
       <button type="button" className={iconButton} disabled={busy(s)} onClick={() => toggleActive.mutate(s)} aria-label={s.active ? (ar ? 'إيقاف' : 'Stop') : (ar ? 'تفعيل' : 'Activate')} title={s.active ? (ar ? 'إيقاف' : 'Stop') : (ar ? 'تفعيل' : 'Activate')}>
         {s.active ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -194,6 +210,7 @@ export default function SupervisorsPage() {
                   <th className="px-4 py-3 text-start font-semibold">{ar ? 'المشرف' : 'Supervisor'}</th>
                   <th className="px-4 py-3 text-start font-semibold">{ar ? 'الموبايل' : 'Phone'}</th>
                   <th className="px-4 py-3 text-start font-semibold">{ar ? 'الصلاحيات' : 'Permissions'}</th>
+                  <th className="px-4 py-3 text-start font-semibold">{ar ? 'النطاق' : 'Assignment'}</th>
                   <th className="px-4 py-3 text-start font-semibold">{ar ? 'آخر ظهور' : 'Last seen'}</th>
                   <th className="px-4 py-3 text-start font-semibold">{ar ? 'إجراءات 30 يوم' : 'Actions (30d)'}</th>
                   <th className="px-4 py-3 text-start font-semibold">{ar ? 'الحالة' : 'Status'}</th>
@@ -213,6 +230,7 @@ export default function SupervisorsPage() {
                       <td className="px-4 py-3">
                         <span className={`rounded-lg px-2 py-1 text-[12px] font-semibold ${perm.preset ? 'bg-[#F4F5FD] text-[#2137D6]' : 'bg-[#F3F4F6] text-[#4B5563]'}`}>{perm.text}</span>
                       </td>
+                      <td className="px-4 py-3">{scopeTag(s)}</td>
                       <td className="px-4 py-3 text-[13px] text-[#4B5563]">{formatDate(s.last_seen_at ?? s.last_action_at) ?? (ar ? 'لسه مادخلش' : 'Never')}</td>
                       <td className="px-4 py-3 font-semibold text-[#111827]">{number.format(s.actions_30_days ?? 0)}</td>
                       <td className="px-4 py-3">{statusTag(s)}</td>
@@ -243,6 +261,10 @@ export default function SupervisorsPage() {
                       <dt className="text-[#6B7280]">{ar ? 'الصلاحيات:' : 'Permissions:'}</dt>
                       <dd className={`rounded-lg px-2 py-0.5 font-semibold ${perm.preset ? 'bg-[#F4F5FD] text-[#2137D6]' : 'bg-[#F3F4F6] text-[#4B5563]'}`}>{perm.text}</dd>
                     </div>
+                    <div className="col-span-2 flex flex-wrap items-center gap-2">
+                      <dt className="text-[#6B7280]">{ar ? 'النطاق:' : 'Assignment:'}</dt>
+                      <dd>{scopeTag(s)}</dd>
+                    </div>
                     <div>
                       <dt className="text-[#6B7280]">{ar ? 'آخر ظهور' : 'Last seen'}</dt>
                       <dd className="text-[#111827]">{formatDate(s.last_seen_at ?? s.last_action_at) ?? (ar ? 'لسه مادخلش' : 'Never')}</dd>
@@ -269,6 +291,7 @@ export default function SupervisorsPage() {
         />
       )}
       {viewing && <SupervisorActivity supervisor={viewing} onClose={() => setViewing(null)} />}
+      {scoping && <StaffScopeEditor account={{ id: scoping.id, name: `${scoping.first_name} ${scoping.last_name}`, role: 'supervisor' }} onClose={() => setScoping(null)} />}
     </div>
   );
 }

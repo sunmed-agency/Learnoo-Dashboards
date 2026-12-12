@@ -1420,7 +1420,10 @@
       "watchNotFound": "تعذر العثور على هذا الدرس.",
       "watchNoVideo": "لا يتوفر فيديو لهذا الدرس.",
       "watchMaterials": "المواد والتنزيلات",
-      "watchOpenAttachment": "فتح"
+      "watchOpenAttachment": "فتح",
+      "unavailable": "المادة دي مش متاحة دلوقتي. ممكن تكون مقفولة مؤقتًا أو لسه ما اتنشرتش، جرّب تاني بعد شوية.",
+      "loadFailed": "ما قدرناش نحمّل المادة دلوقتي. اتأكد من النت وجرّب تاني.",
+      "retry": "جرّب تاني"
     },
     "studentWatch": {
       "viewsLeftBadge": "المشاهدات المتبقية: {remaining}/{max}",

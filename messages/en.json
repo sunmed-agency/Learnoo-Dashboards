@@ -1375,7 +1375,10 @@
       "watchNotFound": "This chapter could not be found.",
       "watchNoVideo": "No video is available for this chapter.",
       "watchMaterials": "Materials & downloads",
-      "watchOpenAttachment": "Open"
+      "watchOpenAttachment": "Open",
+      "unavailable": "This subject is not available right now. It may be hidden for a while or not published yet; try again later.",
+      "loadFailed": "We could not load the subject. Check your connection and try again.",
+      "retry": "Try again"
     },
     "studentWatch": {
       "viewsLeftBadge": "Views left: {remaining}/{max}",

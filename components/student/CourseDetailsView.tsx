@@ -612,8 +612,19 @@ export default function CourseDetailsView({ courseId }: { courseId: string }) {
       )}
 
       {!isLoading && error && (
-        <div className="rounded-2xl border border-red-100 bg-red-50 px-6 py-8 text-sm text-red-700">
-          {t("error")}: {error}
+        // The server's own text ("No query results for model ...") means nothing to a student:
+        // a subject they cannot open is hidden (a draft, or not published yet) or gone.
+        <div className="rounded-2xl border border-amber-100 bg-amber-50 px-6 py-8 text-center text-sm text-amber-800">
+          <p className="font-semibold">
+            {/no query results|not found|404/i.test(String(error)) ? t("unavailable") : t("loadFailed")}
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-4 rounded-xl bg-white px-4 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100"
+          >
+            {t("retry")}
+          </button>
         </div>
       )}
 

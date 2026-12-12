@@ -21,6 +21,7 @@ export default function ScheduleSessionPage() {
   const router = useRouter();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   /** Set once the session is saved: its student link is shown before leaving. */
   const [createdRoomId, setCreatedRoomId] = useState<string | null>(null);
   const [isFetchingCourses, setIsFetchingCourses] = useState(true);
@@ -76,6 +77,7 @@ export default function ScheduleSessionPage() {
     }
 
     setLoading(true);
+    setSubmitError(null);
     try {
       // Format started_at as Y-m-d H:i:s
 
@@ -99,6 +101,8 @@ export default function ScheduleSessionPage() {
     } catch (error: any) {
       console.error('Error scheduling session:', error);
       toast.error(error.message || t('liveSessions.schedule.error'));
+      // Also kept above the button: on phones the toast is easy to miss (e.g. the limit on sessions at once).
+      setSubmitError(error.message || t('liveSessions.schedule.error'));
     } finally {
       setLoading(false);
     }
@@ -264,6 +268,9 @@ export default function ScheduleSessionPage() {
           </div>
 
           <div className="flex flex-col gap-3">
+            {submitError ? (
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-semibold leading-relaxed text-red-700">{submitError}</p>
+            ) : null}
             <button
               onClick={handleSubmit}
               disabled={loading}

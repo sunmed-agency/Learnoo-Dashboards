@@ -21,6 +21,7 @@ export default function EditSessionPage() {
   const roomId = params.id;
   const [isFetchingSession, setIsFetchingSession] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<{
     course_ids: string[];
@@ -104,6 +105,7 @@ export default function EditSessionPage() {
     }
 
     setLoading(true);
+    setSubmitError(null);
     try {
       // Format started_at as Y-m-d H:i:s
 
@@ -127,6 +129,8 @@ export default function EditSessionPage() {
     } catch (error: any) {
       console.error('Error scheduling session:', error);
       toast.error(error.message || t('liveSessions.edit.error'));
+      // Also kept above the button: on phones the toast is easy to miss (e.g. the limit on sessions at once).
+      setSubmitError(error.message || t('liveSessions.edit.error'));
     } finally {
       setLoading(false);
     }
@@ -281,6 +285,9 @@ export default function EditSessionPage() {
           </div>
 
           <div className="flex flex-col gap-3">
+            {submitError ? (
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-semibold leading-relaxed text-red-700">{submitError}</p>
+            ) : null}
             <button
               onClick={handleSubmit}
               disabled={loading}

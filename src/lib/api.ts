@@ -1016,7 +1016,7 @@ export const liveRoomsApi = {
 
   delete: (id: number) => del<ApiResponse<LiveRoom>>(`/v1/live-room/${id}`),
 
-  /** The only way into a live session: the room plus a signed token for the Jitsi server. */
+  /** The only way into a live session: the LiveKit server, a token and the session rules. */
   join: (id: number | string, breakout?: number | null) =>
     post<{ data: LiveJoin }>(`/v1/live-room/${id}/join`, breakout ? { breakout } : undefined),
 
@@ -1048,22 +1048,17 @@ export const liveRoomsApi = {
   recordings: (id: number | string) => get<{ data: LiveRecording[] }>(`/v1/live-room/${id}/recordings`),
 };
 
-/** Jitsi answers with domain + jwt; LiveKit with url + token and the session rules. */
+/** What the join endpoint hands out: where the LiveKit room is and what this person may do there. */
 export interface LiveJoin {
-  provider?: 'jitsi' | 'livekit';
+  provider: 'livekit';
   room: string;
   moderator: boolean;
   enable_chat: boolean;
-  // Jitsi
-  domain?: string;
-  jwt?: string | null;
-  expires_at?: string | null;
-  // LiveKit
-  url?: string;
-  token?: string;
-  identity?: string;
-  name?: string;
-  role?: 'host' | 'student';
+  url: string;
+  token: string;
+  identity: string;
+  name: string;
+  role: 'host' | 'student';
   waiting?: boolean;
   can_speak?: boolean;
   breakout?: number | null;

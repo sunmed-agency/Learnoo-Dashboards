@@ -10,6 +10,9 @@ const REFUSALS: Record<string, string> = {
   join_closed: 'وقت الدخول للمحاضرة المباشرة دي خلص.',
   full: 'المحاضرة المباشرة كملت العدد.',
   ended: 'المحاضرة المباشرة دي مش متاحة دلوقتي.',
+  removed: 'المدرس أخرجك من المحاضرة المباشرة دي.',
+  no_breakout: 'الغرفة الجانبية دي مش متاحة ليك.',
+  unavailable: 'سيرفر البث مش متاح دلوقتي. جرّب تاني بعد شوية.',
 };
 
 export type LiveJoinState =
@@ -18,9 +21,9 @@ export type LiveJoinState =
   | { status: 'refused'; data: null; error: { code: string | null; message: string } };
 
 /**
- * Asks the backend to let this user into the live session. The Jitsi server
- * only admits people holding the token it returns, so the meeting is opened
- * only once this is `ready`.
+ * Asks the backend to let this user into the live session. The LiveKit
+ * server only admits people holding the token it returns, so the room is
+ * opened only once this is `ready`.
  */
 export function useLiveJoin(roomId: number | string | null | undefined, enabled = true) {
   const [attempt, setAttempt] = useState(0);

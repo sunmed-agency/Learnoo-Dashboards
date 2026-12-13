@@ -33,7 +33,7 @@ export default async function StudentPage() {
       getStudentData(),
       getStudentProgression(),
       getStudentCourses(),
-      getStudentLiveRooms(),
+      getStudentLiveRooms({ mine: true }),
       getStudentNotes(),
       getLibrary(),
       getCategories(),

@@ -42,7 +42,8 @@ export const getStudentProgression = async () => {
   const token = userData?.token;
 
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/user-progress`, {
+    // `mine=1`: only lessons of courses the student still has (decided on the server).
+    const res = await fetch(`${API_BASE_URL}/v1/user-progress?mine=1`, {
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
@@ -114,7 +115,8 @@ export const getStudentNotes = async () => {
   const token = userData?.token;
 
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/note`, {
+    // `mine=1`: published notes of the student's own courses, newest first.
+    const res = await fetch(`${API_BASE_URL}/v1/note?mine=1`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,

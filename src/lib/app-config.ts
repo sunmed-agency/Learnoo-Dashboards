@@ -28,7 +28,7 @@ export interface AppConfig {
   protection: { capture_check_seconds: number; app_scan_seconds: number; watermark_move_seconds: number };
   auth: { otp_resend_seconds: number };
   home: { sections: string[] };
-  limits?: Partial<Record<'continue_watching' | 'latest_exams' | 'latest_posts' | 'libraries' | 'live_classes', number>>;
+  limits?: Partial<Record<'continue_watching' | 'latest_exams' | 'latest_posts' | 'libraries' | 'live_classes' | 'notes', number>>;
   course?: { tabs: string[] };
   features?: Partial<Record<AppFeature, boolean>>;
   contact?: Partial<Record<ContactLink, string | null>>;
@@ -48,10 +48,11 @@ export const NUMBER_FIELDS = {
   'limits.latest_posts': { min: 1, max: 20 },
   'limits.libraries': { min: 1, max: 30 },
   'limits.live_classes': { min: 1, max: 20 },
+  'limits.notes': { min: 1, max: 30 },
 } as const;
 /** What the app shows when the server has no value yet. */
 const NUMBER_DEFAULTS: Partial<Record<string, number>> = {
-  'limits.continue_watching': 10, 'limits.latest_exams': 3, 'limits.latest_posts': 3, 'limits.libraries': 5, 'limits.live_classes': 3,
+  'limits.continue_watching': 10, 'limits.latest_exams': 3, 'limits.latest_posts': 3, 'limits.libraries': 5, 'limits.live_classes': 3, 'limits.notes': 5,
 };
 export type NumberField = keyof typeof NUMBER_FIELDS;
 export const NUMBER_FIELD_KEYS = Object.keys(NUMBER_FIELDS) as NumberField[];
@@ -241,6 +242,7 @@ export function appConfigPayload(form: AppConfigForm): AppConfigPayload {
       latest_posts: number('limits.latest_posts'),
       libraries: number('limits.libraries'),
       live_classes: number('limits.live_classes'),
+      notes: number('limits.notes'),
     },
     course: { tabs: form.courseTabs.filter((tab) => tab.visible).map((tab) => tab.name) },
     features: { ...form.features },

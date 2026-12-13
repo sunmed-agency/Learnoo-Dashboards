@@ -16,7 +16,7 @@ export type StudentLiveRoomServiceResult<T> = {
 
 const API_BASE = `${API_BASE_URL}/v1/live-room`;
 
-export async function getStudentLiveRooms(params?: { page?: number }): Promise<
+export async function getStudentLiveRooms(params?: { page?: number; mine?: boolean }): Promise<
   StudentLiveRoomServiceResult<StudentLiveRoom[]>
 > {
   const userData = await getUserDataFromJWT();
@@ -30,6 +30,11 @@ export async function getStudentLiveRooms(params?: { page?: number }): Promise<
     const url = new URL(API_BASE);
     if (params?.page) {
       url.searchParams.set("page", String(params.page));
+    }
+    // `mine`: the student's own courses' sessions that have not ended, live
+    // first (decided on the server), instead of the newest page of all.
+    if (params?.mine) {
+      url.searchParams.set("mine", "1");
     }
 
     const res = await fetch(url.toString(), {

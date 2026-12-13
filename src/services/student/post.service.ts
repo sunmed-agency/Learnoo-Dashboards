@@ -70,7 +70,7 @@ export const getLatestStudentPosts = async (
   const token = userData?.token;
 
   try {
-    const res = await fetch(`${API_BASE_URL}/v1/post`, {
+    const res = await fetch(`${API_BASE_URL}/v1/post?mine=1&limit=${limit}`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,

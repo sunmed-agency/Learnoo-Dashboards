@@ -324,7 +324,7 @@ export default function AppConfigSettingsPage() {
           <SettingsSection title={t('limits.title')}>
             <p className="text-[13px] text-[#6B7280] -mt-3 mb-5">{t('limits.description')}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {(['continue_watching', 'latest_exams', 'latest_posts', 'libraries', 'live_classes'] as const).map((name) => (
+              {(['continue_watching', 'latest_exams', 'latest_posts', 'libraries', 'live_classes', 'notes'] as const).map((name) => (
                 <React.Fragment key={name}>{numberField(`limits.${name}` as NumberField, t(`home.sections.${name}`), t('limits.help'))}</React.Fragment>
               ))}
             </div>

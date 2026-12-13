@@ -67,7 +67,7 @@ export const getLibrary = async () => {
   const token = userData?.token;
 
   try {
-    const res = await fetch(`${API_BASE}/v1/library`, {
+    const res = await fetch(`${API_BASE}/v1/library?mine=1`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,

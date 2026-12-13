@@ -181,7 +181,9 @@ export async function getLatestStudentExams(
   }
 
   try {
-    const res = await fetch(`${API_BASE}?page=1`, {
+    // `mine=1`: every exam of the student's own courses that has not ended (by
+    // the server's clock), not only the first page of ten.
+    const res = await fetch(`${API_BASE}?mine=1`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,

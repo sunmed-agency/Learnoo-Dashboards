@@ -1315,6 +1315,10 @@ export const quizAttemptResultApi = {
   /** `GET /v1/quiz-attempts/{id}/result` — full review payload for a single attempt. */
   result: (id: number | string) =>
     get<QuizAttemptResultResponse>(`/v1/quiz-attempts/${id}/result`),
+
+  /** Staff mark a written answer (out of the question's marks) with an optional comment for the student. */
+  grade: (answerId: number | string, score: number, feedback?: string) =>
+    post<{ answer: unknown }>(`/v1/quiz-user-answer/${answerId}/grade`, { score, feedback: feedback ?? null }),
 };
 
 // ============================================
@@ -1638,7 +1642,20 @@ export const issuesApi = {
     put<ApiResponse<any>>(`/v1/issues/${id}`, data),
 
   delete: (id: string | number) => del<ApiResponse<any>>(`/v1/issues/${id}`),
+
+  /** The conversation on a ticket (the sender and the support team). */
+  replies: (id: string | number) => get<{ data: IssueReply[] }>(`/v1/issues/${id}/replies`),
+  reply: (id: string | number, body: string) => post<{ data: IssueReply }>(`/v1/issues/${id}/replies`, { body }),
 };
+
+export interface IssueReply {
+  id: number;
+  from_staff: boolean;
+  mine: boolean;
+  name: string;
+  body: string;
+  created_at: string;
+}
 
 // ============================================
 // OTA Key Helper

@@ -8,11 +8,12 @@ import {
   Clock,
   Trash2,
   Eye,
-  ChevronDown
+  ChevronDown,
+  Send
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import api from '@/src/lib/api';
+import api, { issuesApi, type IssueReply } from '@/src/lib/api';
 import { createPortal } from 'react-dom';
 import { useRef } from 'react';
 import { useTx } from '@/src/lib/ui-text';
@@ -30,6 +31,7 @@ interface Issue {
   status: string | null;
   created_at: string;
   attachment?: string;
+  replies_count?: number;
   user?: {
     first_name: string;
     last_name: string;
@@ -422,6 +424,7 @@ export default function IssuesPage() {
                 <span className="font-semibold text-[#475569]">{tx("Created At:")} </span>
                 <span className="text-[#1E293B]">{selectedIssue && new Date(selectedIssue.created_at).toLocaleString()}</span>
               </div>
+              <IssueThread issueId={selectedIssue.id} />
               {selectedIssue?.attachment && (
                 <div>
                   <span className="font-semibold text-[#475569]">Attachment: </span>
@@ -480,6 +483,77 @@ export default function IssuesPage() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/** The conversation with the ticket's sender: their messages and the support team's replies. */
+function IssueThread({ issueId }: { issueId: string | number }) {
+  const tx = useTx();
+  const [replies, setReplies] = useState<IssueReply[] | null>(null);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    setReplies(null);
+    issuesApi.replies(issueId).then((r) => live && setReplies(r.data ?? [])).catch(() => live && setReplies([]));
+    return () => { live = false; };
+  }, [issueId]);
+
+  const send = async () => {
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    try {
+      const r = await issuesApi.reply(issueId, body);
+      setReplies((prev) => [...(prev ?? []), r.data]);
+      setText('');
+      toast.success(tx('Reply sent'));
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : tx('Could not send the reply'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-[#E5E7EB] pt-3">
+      <span className="text-sm font-semibold text-[#64748B]">{tx('Conversation')}</span>
+      {replies === null ? (
+        <span className="text-sm text-[#94A3B8]">{tx('Loading...')}</span>
+      ) : replies.length === 0 ? (
+        <span className="text-sm text-[#94A3B8]">{tx('No replies yet. Your reply reaches the sender in the app.')}</span>
+      ) : (
+        <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+          {replies.map((r) => (
+            <div key={r.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${r.from_staff ? 'self-end bg-blue-600 text-white' : 'self-start bg-[#F1F5F9] text-[#1E293B]'}`}>
+              <div className={`mb-0.5 text-[11px] ${r.from_staff ? 'text-blue-100' : 'text-[#64748B]'}`}>
+                {r.name || (r.from_staff ? tx('Support') : tx('Sender'))} · {new Date(r.created_at).toLocaleString()}
+              </div>
+              <div className="whitespace-pre-wrap break-words">{r.body}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex items-end gap-2">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={5000}
+          rows={2}
+          placeholder={tx('Write a reply to the sender...')}
+          className="flex-1 resize-none rounded-lg border border-[#E5E7EB] px-3 py-2 text-sm outline-none focus:border-blue-500"
+        />
+        <button
+          type="button"
+          onClick={send}
+          disabled={sending || !text.trim()}
+          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          <Send className="h-4 w-4" /> {tx('Send')}
+        </button>
+      </div>
     </div>
   );
 }

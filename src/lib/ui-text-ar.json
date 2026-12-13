@@ -423,5 +423,21 @@
  "Edit University": "تعديل الجامعة",
  "Edit Faculty": "تعديل الكلية",
  "Edit Note": "تعديل الملاحظة",
- "React": "تفاعل"
+ "React": "تفاعل",
+ "Reply sent": "الرد اتبعت",
+ "Could not send the reply": "ما قدرناش نبعت الرد",
+ "Conversation": "المحادثة",
+ "No replies yet. Your reply reaches the sender in the app.": "لسه مفيش ردود. ردك هيوصل لصاحب الشكوى في التطبيق.",
+ "Support": "الدعم الفني",
+ "Sender": "صاحب الشكوى",
+ "Write a reply to the sender...": "اكتب رد لصاحب الشكوى...",
+ "Send": "إرسال",
+ "Loading...": "جاري التحميل...",
+ "Enter marks between 0 and the question's marks": "اكتب درجة من 0 لحد درجة السؤال",
+ "Mark saved": "الدرجة اتحفظت",
+ "Could not save the mark": "ما قدرناش نحفظ الدرجة",
+ "Mark": "الدرجة",
+ "Comment for the student (optional)": "ملاحظة للطالب (اختياري)",
+ "Update mark": "عدّل الدرجة",
+ "Save mark": "احفظ الدرجة"
 }

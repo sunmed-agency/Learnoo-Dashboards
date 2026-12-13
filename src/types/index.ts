@@ -4454,6 +4454,10 @@ export interface QuizUserAnswerAttributes {
 
 
 
+  /** A written answer still waiting for the teacher's mark; the mark's comment and time. */
+  needs_review?: boolean;
+  admin_feedback?: string | null;
+  reviewed_at?: string | null;
   /** On `/v1/quiz-attempts/{id}/result`: the options the server read out of `answer_text` and graded. */
   selected_answer_ids?: Array<number | string>;
   /** Eager-loaded on `/v1/quiz-attempts/{id}/result`. */

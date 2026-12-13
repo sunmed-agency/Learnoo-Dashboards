@@ -1601,7 +1601,8 @@
       "reviewYourAnswerCorrect": "إجابتك (صحيحة)",
       "reviewCorrectAnswer": "الإجابة الصحيحة",
       "reviewNoAnswer": "لم تتم الإجابة",
-      "feedbackLabel": "توضيح الإجابة"
+      "feedbackLabel": "توضيح الإجابة",
+      "teacherMark": "درجة المدرس: {earned} من {total}"
     },
     "studentExamsPage": {
       "pageTitle": "الامتحانات",

@@ -29,6 +29,12 @@ import type {
   QuizAttemptResultResponse,
 } from '@/src/types';
 import { useTx } from '@/src/lib/ui-text';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import api from '@/src/lib/api';
+import { can } from '@/src/lib/permissions';
+import { useAuthStore } from '@/src/stores/authStore';
+import { quizKeys } from '@/src/hooks/useQuizzes';
 
 interface ExamResultsViewProps {
   params: Promise<{ id: string }>;
@@ -557,7 +563,7 @@ function ExamAttemptDrillDown({ attemptId }: { attemptId: number | string }) {
       {answers.length > 0 ? (
         <ol className="flex flex-col gap-2.5">
           {answers.map((ans) => (
-            <ExamAnswerRow key={String(ans.id)} answer={ans} locale={locale} t={t} />
+            <ExamAnswerRow key={String(ans.id)} answer={ans} attemptId={attemptId} locale={locale} t={t} />
           ))}
         </ol>
       ) : (
@@ -571,17 +577,20 @@ function ExamAttemptDrillDown({ attemptId }: { attemptId: number | string }) {
 
 function ExamAnswerRow({
   answer,
+  attemptId,
   locale,
   t,
 }: {
   answer: import('@/src/types').QuizUserAnswer;
+  attemptId: number | string;
   locale: string;
   t: ReturnType<typeof useTranslations>;
 }) {
-  const attrs = answer.attributes;
+  // The result endpoint sends plain rows (QuizUserAnswerResource), not JSON:API ones.
+  const attrs = (answer.attributes ?? answer) as import('@/src/types').QuizUserAnswer['attributes'];
   const q = attrs.quiz_question;
   const correct = attrs.is_correct;
-  const pending = q?.auto_correct === false && correct === null;
+  const pending = attrs.needs_review === true || (q?.auto_correct === false && correct === null && !attrs.reviewed_at);
 
   const questionText = q?.text ?? `Question #${attrs.quiz_question_id}`;
   const questionImage = q?.image_url ?? null;
@@ -632,14 +641,72 @@ function ExamAnswerRow({
               <dd className="mt-1">{attrs.score_earned}</dd>
             </div>
           ) : null}
-          {attrs.feedback ? (
+          {attrs.admin_feedback ? (
+            <div className="sm:col-span-2">
+              <dt className="font-semibold text-[#1E293B]">{t('feedback')}</dt>
+              <dd className="mt-1 whitespace-pre-wrap break-words">{attrs.admin_feedback}</dd>
+            </div>
+          ) : null}
+          {attrs.feedback && !attrs.admin_feedback ? (
             <div className="sm:col-span-2">
               <dt className="font-semibold text-[#1E293B]">{t('feedback')}</dt>
               <dd className="mt-1 whitespace-pre-wrap break-words">{attrs.feedback}</dd>
             </div>
           ) : null}
         </dl>
+        {q?.type === 'short_answer' ? (
+          <GradeWrittenAnswer answerId={answer.id} attemptId={attemptId} max={Number(q.score) || 0} current={attrs.reviewed_at ? Number(attrs.score_earned) : null} comment={attrs.admin_feedback ?? ''} />
+        ) : null}
       </div>
     </li>
+  );
+}
+/** The teacher's mark on a written answer: marks out of the question's and a comment the student sees. */
+function GradeWrittenAnswer({ answerId, attemptId, max, current, comment }: { answerId: number | string; attemptId: number | string; max: number; current: number | null; comment: string }) {
+  const tx = useTx();
+  const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
+  const [score, setScore] = useState(current != null ? String(current) : '');
+  const [feedback, setFeedback] = useState(comment);
+  const [saving, setSaving] = useState(false);
+  if (!can(user, 'exams.grade')) return null;
+
+  const save = async () => {
+    const value = Number(score);
+    if (score.trim() === '' || Number.isNaN(value) || value < 0 || value > max) {
+      toast.error(tx("Enter marks between 0 and the question's marks"));
+      return;
+    }
+    setSaving(true);
+    try {
+      await api.quizAttemptResults.grade(answerId, value, feedback.trim() || undefined);
+      await queryClient.invalidateQueries({ queryKey: quizKeys.attemptResult(Number(attemptId)) });
+      await queryClient.invalidateQueries({ queryKey: quizKeys.all });
+      toast.success(tx('Mark saved'));
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : tx('Could not save the mark'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-amber-200 bg-amber-50/60 p-2.5 sm:flex-row sm:items-end">
+      <label className="flex flex-col gap-1 text-xs font-semibold text-[#1E293B]">
+        {tx('Mark')} (0–{max})
+        <input type="number" min={0} max={max} step="0.5" value={score} onChange={(e) => setScore(e.target.value)}
+          className="w-24 rounded-md border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm font-normal outline-none focus:border-[#2137D6]" />
+      </label>
+      <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-[#1E293B]">
+        {tx('Comment for the student (optional)')}
+        <input type="text" maxLength={2000} value={feedback} onChange={(e) => setFeedback(e.target.value)}
+          className="rounded-md border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm font-normal outline-none focus:border-[#2137D6]" />
+      </label>
+      <button type="button" onClick={save} disabled={saving}
+        className="inline-flex items-center justify-center gap-1 rounded-md bg-[#2137D6] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+        {current != null ? tx('Update mark') : tx('Save mark')}
+      </button>
+    </div>
   );
 }

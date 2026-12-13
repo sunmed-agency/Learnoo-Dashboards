@@ -1556,7 +1556,8 @@
       "reviewYourAnswerCorrect": "Your answer (correct)",
       "reviewCorrectAnswer": "Correct answer",
       "reviewNoAnswer": "No answer provided",
-      "feedbackLabel": "Explanation"
+      "feedbackLabel": "Explanation",
+      "teacherMark": "Teacher's mark: {earned} of {total}"
     },
     "studentExamsPage": {
       "pageTitle": "Exams",

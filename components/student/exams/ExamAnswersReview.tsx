@@ -89,6 +89,10 @@ export function ExamAnswersReview({
   const reviewCorrectProp: boolean = questionCorrect === true;
   const summary = reviewAnswerSummary({ options: answers, selectedIds: selectedForCurrent, questionCorrect: reviewCorrectProp });
   const isShort = current ? isShortAnswer(current) : false;
+  // A written answer the teacher marked: their marks and comment.
+  const ansRow = ((currentUserAns as any)?.attributes ?? currentUserAns ?? {}) as { reviewed_at?: string | null; score_earned?: number | string; admin_feedback?: string | null };
+  const teacherMark = isShort && ansRow.reviewed_at ? ansRow : null;
+  const questionMarks = Number(((current as any)?.attributes ?? current ?? {}).score ?? 0);
 
   const goPrev = () => setCurrentIndex((i) => Math.max(0, i - 1));
   const goNext = () => setCurrentIndex((i) => Math.min(total - 1, i + 1));
@@ -118,7 +122,14 @@ export function ExamAnswersReview({
       shortAnswerAriaLabel={tTake('shortAnswerAriaLabel')}
       awaitingGradingLabel={tTake('awaitingGrading')}
       reviewAnswerSummary={
-        isShort || answers.length === 0 ? null : (
+        teacherMark ? (
+          <div data-testid="review-teacher-mark" className="mt-1 rounded-lg border border-blue-600/40 bg-blue-50 px-3 py-2.5 text-blue-800 sm:px-4">
+            <p className="text-xs font-bold sm:text-[13px]">{tResult('teacherMark', { earned: Number(teacherMark.score_earned ?? 0), total: questionMarks })}</p>
+            {teacherMark.admin_feedback ? (
+              <p dir="auto" className="mt-1 whitespace-pre-wrap break-words text-start text-sm leading-relaxed">{teacherMark.admin_feedback}</p>
+            ) : null}
+          </div>
+        ) : isShort || answers.length === 0 ? null : (
           <div className="mt-1 flex flex-col gap-2">
             <div
               data-testid="review-your-answer"

@@ -500,6 +500,7 @@ import { API_BASE_URL } from '@/src/lib/api';
 import { buildDiscussionTree } from '@/components/student/watch/watchChapterDiscussionUtils';
 import { discussionRoleBadgeKey } from '@/src/lib/discussion-role-badge';
 import { useTx } from '@/src/lib/ui-text';
+import { HlsVideoPlayer } from '@/components/student/watch/HlsVideoPlayer';
 import { useDiscussionReactions, ReactionChips, ReactionPickerButton } from '@/components/discussions/DiscussionReactions';
 
 export default function AdminDiscussionsPage() {
@@ -777,7 +778,10 @@ const DiscussionNode = ({
                 {discussion.attributes?.moment != null && (
                   <button
                     onClick={() => {
-                      const mainVideo = discussion.attributes?.chapter?.data?.attributes?.main_video;
+                      // The original upload is deleted once the 480p/240p copies exist (since
+                      // 11 Dec 2026), so fall back to the lesson's HLS stream.
+                      const chapterAttrs = discussion.attributes?.chapter?.data?.attributes;
+                      const mainVideo = chapterAttrs?.main_video || chapterAttrs?.video;
                       if (mainVideo) {
                         setVideoModalData({
                           url: mainVideo,
@@ -1164,12 +1168,25 @@ const VideoMomentModal = ({ url, moment, title, onClose, formatMoment }: {
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const handleLoadedMetadata = useCallback(() => {
-    if (videoRef.current && moment > 0) {
-      videoRef.current.currentTime = moment;
-      videoRef.current.play().catch(() => {});
-    }
-  }, [moment]);
+  // Jump to the question's second once the stream (HLS or MP4) knows its length.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let done = false;
+    const seek = () => {
+      if (done || !(video.duration > 0)) return;
+      done = true;
+      if (moment > 0) video.currentTime = Math.min(moment, Math.max(0, video.duration - 1));
+      video.play().catch(() => {});
+    };
+    video.addEventListener('loadedmetadata', seek);
+    video.addEventListener('canplay', seek);
+    seek();
+    return () => {
+      video.removeEventListener('loadedmetadata', seek);
+      video.removeEventListener('canplay', seek);
+    };
+  }, [moment, url]);
 
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -1211,12 +1228,12 @@ const VideoMomentModal = ({ url, moment, title, onClose, formatMoment }: {
 
         {/* Video */}
         <div className="aspect-video bg-black">
-          <video
+          <HlsVideoPlayer
             ref={videoRef}
             src={url}
             controls
+            playsInline
             className="h-full w-full"
-            onLoadedMetadata={handleLoadedMetadata}
           />
         </div>
       </div>

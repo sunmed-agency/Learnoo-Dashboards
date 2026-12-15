@@ -30,7 +30,7 @@ export function Column({
 }: ColumnProps) {
   const tx = useTx();
   return (
-    <div className="flex-shrink-0 w-[240px] bg-white border border-gray-200 rounded-2xl flex flex-col overflow-hidden max-h-[calc(100vh-220px)] shadow-xs">
+    <div className="flex-shrink-0 w-[240px] bg-white border border-gray-200 rounded-2xl flex flex-col overflow-hidden shadow-xs" style={{ height: "100%" }}>
       {/* Column Header */}
       <div className="flex items-center justify-between px-4 py-3 bg-gray-50/50 border-b border-gray-150 flex-shrink-0">
         <span className="text-xs font-bold text-gray-800 tracking-wide truncate max-w-[150px]" title={title}>

@@ -2707,11 +2707,11 @@ export default function DepartmentsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div className="flex flex-col gap-4 pb-2">
       <Toaster position="top-right" />
       {/* Header */}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-6">
         <div>
           <h1 className="text-2xl font-bold text-[#1E293B]">{t("departments.ContentManager")}</h1>
 
@@ -2719,22 +2719,7 @@ export default function DepartmentsPage() {
             {t("departments.pageDescription")}
           </p>
         </div>
-
-        {!isInstructor ? <>
-          <button
-            onClick={() => handleAdd("university")}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
-          >
-            <Plus className="w-4 h-4" />
-            {t("departments.AddUniversity")}
-          </button>
-        </> : null}
-      </div>
-
-      {/* Search and Controls */}
-
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-        <div ref={searchContainerRef} className="relative w-full sm:w-96">
+        <div ref={searchContainerRef} className="relative w-full sm:flex-1 sm:max-w-md">
           <input
             type="text"
             placeholder={t("departments.searchPlaceholder")}
@@ -2807,21 +2792,15 @@ export default function DepartmentsPage() {
           )}
         </div>
 
-        {/* <div className="flex items-center gap-2">
+        {!isInstructor ? <>
           <button
-            onClick={expandAll}
-            className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all"
+            onClick={() => handleAdd("university")}
+            className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
           >
-            {t("departments.tree.expandAll") || "Expand All"}
+            <Plus className="w-4 h-4" />
+            {t("departments.AddUniversity")}
           </button>
-
-          <button
-            onClick={collapseAll}
-            className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all"
-          >
-            {t("departments.tree.collapseAll") || "Collapse All"}
-          </button>
-        </div> */}
+        </> : null}
       </div>
 
       {/* Miller Columns Navigation and Details Panel */}

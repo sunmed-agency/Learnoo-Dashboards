@@ -125,7 +125,7 @@ export function DetailPanel({
   const itemId = parseInt(node.data.id);
 
   return (
-    <div className="flex-1 min-width-[280px] bg-white border border-gray-200 rounded-2xl shadow-sm flex flex-col overflow-hidden max-h-[calc(100vh-220px)]">
+    <div className="flex-1 min-width-[280px] bg-white border border-gray-200 rounded-2xl shadow-sm flex flex-col overflow-hidden" style={{ height: "100%", minHeight: 0 }}>
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
         <h3 className="text-sm font-semibold text-gray-900">

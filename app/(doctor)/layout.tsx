@@ -1,5 +1,6 @@
 "use client"
 import React, { useState, useEffect } from 'react';
+import FloatingDialogs from '@/components/FloatingDialogs';
 import DoctorSidebar from '../../components/DoctorSidebar';
 import DoctorHeader from '../../components/DoctorHeader';
 import { usePathname, useRouter } from 'next/navigation';
@@ -34,6 +35,8 @@ export default function DoctorLayout({
       {/* No z-index here, so popups inside a page rise above the sidebar. */}
       <div className={`relative flex-1 flex flex-col min-w-0 h-dvh overflow-hidden transition-all duration-300 ease-in-out ${isSidebarCollapsed ? 'ml-0' : ''}`}>
         <DoctorHeader />
+        {/* Popups move and resize like desktop windows. */}
+        <FloatingDialogs />
         <main className="staff-scroll flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
           <div className="w-full mx-auto">
             {children}

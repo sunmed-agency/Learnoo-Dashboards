@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useMemo } from "react";
+import React, { useRef, useEffect, useMemo, useState } from "react";
 import { useMillerState, type TreeNode } from "./useMillerState";
 import { Breadcrumb } from "./Breadcrumb";
 import { Column } from "./Column";
@@ -91,6 +91,33 @@ export function MillerColumns({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  // The sideways scrollbar sits above the columns (the bottom one is hidden), kept in step both ways.
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const [scrollWidth, setScrollWidth] = useState(0);
+  useEffect(() => {
+    const columns = containerRef.current;
+    const bar = topBarRef.current;
+    if (!columns || !bar) return;
+    const measure = () => setScrollWidth(columns.scrollWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(columns);
+    Array.from(columns.children).forEach((child) => observer.observe(child));
+    // The bar only follows the columns; the columns follow the bar only when someone moves the bar
+    // itself (otherwise its echo would cut the smooth scroll to a newly opened column).
+    let setOnBar = Number.NaN;
+    const fromColumns = () => {
+      if (Math.abs(bar.scrollLeft - columns.scrollLeft) > 0.5) { setOnBar = columns.scrollLeft; bar.scrollLeft = columns.scrollLeft; }
+    };
+    const fromBar = () => {
+      if (Math.abs(bar.scrollLeft - setOnBar) < 1) return;
+      setOnBar = Number.NaN;
+      if (Math.abs(columns.scrollLeft - bar.scrollLeft) > 0.5) columns.scrollLeft = bar.scrollLeft;
+    };
+    columns.addEventListener("scroll", fromColumns);
+    bar.addEventListener("scroll", fromBar);
+    return () => { observer.disconnect(); columns.removeEventListener("scroll", fromColumns); bar.removeEventListener("scroll", fromBar); };
+  });
 
   // Smooth scroll to the newly opened column — works correctly in both LTR and RTL.
   // inline: "end" is a logical (not physical) value: the browser resolves it from
@@ -154,10 +181,16 @@ export function MillerColumns({
       {/* Breadcrumb */}
       <Breadcrumb nodes={selectedNodes} onJump={index => setSelectedNodes(index === null ? [] : selectedNodes.slice(0, index + 1))} />
 
-      {/* Miller Columns Scroll View */}
+      {/* Sideways scrollbar, on top */}
+      <div ref={topBarRef} className="staff-scroll overflow-x-auto overflow-y-hidden max-w-full" style={{ height: 14, marginBottom: -8, scrollbarGutter: "auto" }} aria-hidden="true">
+        <div style={{ width: scrollWidth, height: 1 }} />
+      </div>
+
+      {/* Miller Columns Scroll View: the columns fill the screen's height */}
       <div
         ref={containerRef}
-        className="flex gap-4 overflow-x-auto pb-4 pt-1 px-1 scrollbar-thin max-w-full items-start"
+        className="scrollbar-hide flex gap-4 overflow-x-auto pb-1 pt-1 px-1 max-w-full items-stretch"
+        style={{ height: "calc(100dvh - 356px)", minHeight: 380 }}
       >
         {columnsData.map((col, index) => (
           <Column
@@ -177,7 +210,7 @@ export function MillerColumns({
 
         {/* Detail Panel at the end */}
         {detailPanelNode && (
-          <div className="flex-shrink-0 w-80">
+          <div className="flex-shrink-0 w-80 flex">
             <DetailPanel
               node={detailPanelNode}
               isOwner={isOwner}

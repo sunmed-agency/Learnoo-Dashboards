@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import FloatingDialogs from '@/components/FloatingDialogs';
 import { usePathname, useRouter } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
@@ -39,6 +40,8 @@ export default function AdminLayout({
       {/* No z-index here: popups (fixed, z-50) inside a page must rise above the sidebar (z-[2]). */}
       <div className="relative flex-1 flex flex-col min-w-0 h-dvh overflow-hidden">
         <Header />
+        {/* Popups move and resize like desktop windows. */}
+        <FloatingDialogs />
         <main className="staff-scroll flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
           <div className="w-full mx-auto">
             {blocked ? null : children}

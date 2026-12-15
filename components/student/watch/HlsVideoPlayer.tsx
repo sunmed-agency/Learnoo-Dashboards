@@ -221,6 +221,9 @@ function saveQuality(value: string): void {
  */
 const ALWAYS_OFFERED_QUALITY_HEIGHTS = [1080, 720, 480, 360, 240, 144] as const;
 
+/** Picks at or above this height play the best copy; lower ones the lightest. */
+const HIGH_QUALITY_TIER_HEIGHT = 480;
+
 function buildMergedQualityOptions(
   realLevels: Array<{ height?: number; bitrate?: number; index?: number }> = []
 ): QualityOption[] {
@@ -243,10 +246,16 @@ function buildMergedQualityOptions(
   }
 
   const sortedRealHeightsDesc = [...byHeight.keys()].sort((a, b) => b - a);
+  // Owner's rule (16 Dec 2026), same in the app: 1080p, 720p and 480p play the
+  // best copy (480p); 360p, 240p and 144p play the light one (240p). A video
+  // with a single copy plays it whatever is picked.
   const closestRealLevelIndex = (target: number): number | undefined => {
-    const atOrBelow = sortedRealHeightsDesc.find((h) => h <= target);
-    const fallbackHeight = atOrBelow ?? sortedRealHeightsDesc[sortedRealHeightsDesc.length - 1];
-    return fallbackHeight != null ? byHeight.get(fallbackHeight)?.index : undefined;
+    if (sortedRealHeightsDesc.length === 0) return undefined;
+    const height =
+      target >= HIGH_QUALITY_TIER_HEIGHT
+        ? sortedRealHeightsDesc[0]
+        : sortedRealHeightsDesc[sortedRealHeightsDesc.length - 1];
+    return byHeight.get(height)?.index;
   };
 
   const displayHeights = new Set<number>([...ALWAYS_OFFERED_QUALITY_HEIGHTS, ...sortedRealHeightsDesc]);

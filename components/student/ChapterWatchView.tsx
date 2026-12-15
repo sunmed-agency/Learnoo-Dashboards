@@ -354,6 +354,9 @@ export default function ChapterWatchView({
   const t = useTranslations('courses.studentWatch');
 
   const [showPdf, setShowPdf] = useState(false);
+  // A PDF-only lesson (a ملزمة) opened from the lessons list: it has no video
+  // to play, so it opens its file here instead of showing a lock.
+  const [lessonPdf, setLessonPdf] = useState<Chapter | null>(null);
   const [discussionsOpen, setDiscussionsOpen] = useState(true);
   /** Side card tab: the lecture's lessons or the discussions. */
   const [sideTab, setSideTab] = useState<'lessons' | 'discussions'>('lessons');
@@ -1828,6 +1831,31 @@ export default function ChapterWatchView({
                         ) : null}
                       </>
                     );
+                    const pdfLesson =
+                      !isStudentChapterVideoPlayable(ch) &&
+                      isNoVideoUrl(ch.attributes.video) &&
+                      firstPdfUrl(ch) != null &&
+                      isStudentChapterPdfVisible(ch, courseLocked);
+                    if (pdfLesson) {
+                      return (
+                        <li key={ch.id}>
+                          <button
+                            type="button"
+                            onClick={() => setLessonPdf(ch)}
+                            className="flex w-full items-center gap-3 rounded-2xl border border-transparent p-2.5 text-start transition hover:bg-[#F4F6FD]"
+                          >
+                            <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#1F33C4] to-[#2D46E8] text-white">
+                              <FileText className="size-4" aria-hidden />
+                              <span className="absolute -bottom-1.5 -end-1.5 grid size-5 place-items-center rounded-full bg-white text-[10px] font-bold text-[#0A1033] ring-1 ring-[#E6EAF6]" dir="ltr">{idx + 1}</span>
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-bold text-[#0A1033]">{title}</span>
+                              <span className="mt-0.5 block text-xs text-[#64748B]">PDF</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    }
                     return (
                       <li key={ch.id}>
                         {isStudentChapterVideoPlayable(ch) ? (
@@ -1929,6 +1957,15 @@ export default function ChapterWatchView({
           </div>
         </div>
       )}
+      <PdfPreviewModal
+        open={lessonPdf != null}
+        onClose={() => setLessonPdf(null)}
+        pdfUrl={lessonPdf ? firstPdfUrl(lessonPdf) : null}
+        title={lessonPdf?.attributes.title ?? ''}
+        contentType="chapters"
+        chapterId={lessonPdf ? Number(lessonPdf.id) : undefined}
+        viewByMinute={lessonPdf?.attributes.view_by_minute || 30}
+      />
     </>
   );
 }

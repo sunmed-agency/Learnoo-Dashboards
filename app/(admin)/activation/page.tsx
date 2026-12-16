@@ -19,11 +19,13 @@ import { useLiveRooms } from '@/src/hooks/useLiveRooms';
 import { useQuizzes } from '@/src/hooks/useQuizzes';
 import type { Code, Student, Course, Chapter, Library, LiveRoom, Quiz, ActivateCodeRequest } from '@/src/types';
 import toast from 'react-hot-toast';
+import { KeyRound as SharedCodesIcon } from 'lucide-react';
+import { SharedCodesTab } from '@/src/components/admin/SharedCodesTab';
 import { useTx } from '@/src/lib/ui-text';
 import { useAuthStore } from '@/src/stores/authStore';
 import { can } from '@/src/lib/permissions';
 
-type TabType = 'codes' | 'assign' | 'history';
+type TabType = 'codes' | 'assign' | 'history' | 'shared';
 
 export default function ActivationPage() {
   const tx = useTx();
@@ -186,6 +188,7 @@ export default function ActivationPage() {
       'App\\Models\\LiveRoom': t('activation.types.liveRoom'),
       'App\\Models\\Quiz': t('activation.types.quiz'),
       'App\\Models\\Department': t('activation.types.department'),
+      'App\\Models\\CodeGroup': tx('Shared code'),
     };
     return labels[type] || type;
   };
@@ -401,7 +404,19 @@ export default function ActivationPage() {
           <History className="w-4 h-4" />
           {t('activation.tabs.studentHistory')}
         </button>
+        <button
+          onClick={() => setActiveTab('shared')}
+          className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all border-b-2 ${activeTab === 'shared'
+            ? 'border-[#2137D6] text-[#2137D6]'
+            : 'border-transparent text-[#64748B] hover:text-[#1E293B]'
+            }`}
+        >
+          <SharedCodesIcon className="w-4 h-4" />
+          {tx('Shared codes')}
+        </button>
       </div>
+
+      {activeTab === 'shared' && <SharedCodesTab canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} />}
 
       {/* Codes Tab */}
       {activeTab === 'codes' && (

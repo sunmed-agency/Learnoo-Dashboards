@@ -741,6 +741,40 @@ export const codesApi = {
 };
 
 // ============================================
+// Shared codes: a group of subjects; each code opens any ONE subject of the group.
+// ============================================
+
+export interface CodeGroup {
+  id: number;
+  name: string;
+  courses: { id: number; title: string }[];
+  codes_count: number;
+  used_count: number;
+  created_by: string | null;
+  created_at: string | null;
+}
+
+export interface CodeGroupCode {
+  id: number;
+  code: string;
+  is_used: boolean;
+  used_at: string | null;
+  used_by: { id: string; name: string; phone: string | null } | null;
+  opened_course: { id: number; title: string | null } | null;
+  created_at: string | null;
+}
+
+export const codeGroupsApi = {
+  list: () => get<{ data: CodeGroup[] }>('/v1/code-groups'),
+  create: (data: { name: string; course_ids: number[] }) => post<{ data: CodeGroup }>('/v1/code-groups', data),
+  update: (id: number, data: { name: string; course_ids: number[] }) => put<{ data: CodeGroup }>(`/v1/code-groups/${id}`, data),
+  delete: (id: number) => del<{ deleted_id: number }>(`/v1/code-groups/${id}`),
+  codes: (id: number) => get<{ data: CodeGroupCode[] }>(`/v1/code-groups/${id}/codes`),
+  generate: (id: number, count: number) =>
+    post<{ data: { codes: string[] }; group: CodeGroup }>(`/v1/code-groups/${id}/codes`, { count }),
+};
+
+// ============================================
 // Pre-activation API
 // ============================================
 

@@ -94,6 +94,7 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
   const canViews = readOnly || can(user, 'views.view|students.view');
   const canManageViews = !readOnly && can(user, 'views.adjust');
   const canDevices = !readOnly && can(user, 'devices.reset');
+  const canSupportCode = !readOnly && can(user, 'students.support_login');
   const canNotify = !readOnly && can(user, 'notifications.send');
   const canEdit = !readOnly && can(user, 'students.edit');
   const isAdmin = !readOnly && (role === 'Admin' || role === 'Super Admin');
@@ -237,6 +238,7 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
             isLoading={devicesQuery.isLoading}
             isError={devicesQuery.isError}
             canManage={canDevices}
+            canSupportCode={canSupportCode}
             onChanged={refetchDevices}
           />
         )}

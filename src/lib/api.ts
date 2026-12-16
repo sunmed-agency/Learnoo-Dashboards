@@ -1986,7 +1986,15 @@ export interface DailyViewReport {
 export const viewReportsApi = {
   daily: (day?: string) => get<{ data: DailyViewReport }>(`/v1/reports/views-daily${day ? `?day=${day}` : ''}`),
 };
+/** A student's support code: opens the account on staff's own phone for an hour, to look only. */
+export interface StudentSupportCode {
+  code: string;
+  session_minutes: number;
+  sessions: { id: number; staff: string | null; device: DeviceDetails | null; started_at: string; expires_at: string; ended_at: string | null; live: boolean }[];
+}
 export const studentInsightsApi = {
+  supportCode: (studentId: string) => get<{ data: StudentSupportCode }>(`/v1/student/${studentId}/support-code`),
+  rotateSupportCode: (studentId: string) => post<{ data: StudentSupportCode }>(`/v1/student/${studentId}/support-code/rotate`, {}),
   devices: (studentId: string) => get<{ data: StudentDevices }>(`/v1/student/${studentId}/devices`),
   views: (studentId: string) => get<{ data: StudentViews }>(`/v1/student/${studentId}/views`),
 };

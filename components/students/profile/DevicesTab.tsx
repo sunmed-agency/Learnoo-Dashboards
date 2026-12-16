@@ -3,8 +3,8 @@
 import React from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Check, Clock, History, Loader2, MonitorSmartphone, Send, ShieldCheck, Smartphone, X } from 'lucide-react';
-import { api, getApiErrorMessage, type DeviceDetails, type DeviceRequestStatus, type StudentDevices } from '@/src/lib/api';
+import { Check, Clock, Copy, Eye, History, KeyRound, Loader2, MonitorSmartphone, RefreshCw, Send, ShieldCheck, Smartphone, X } from 'lucide-react';
+import { api, getApiErrorMessage, type DeviceDetails, type DeviceRequestStatus, type StudentDevices, type StudentSupportCode } from '@/src/lib/api';
 import { Card, EmptyState, KeyValueList, StatTile, deviceLabel, formatDate, useTr } from './shared';
 
 const STATUS_STYLE: Record<DeviceRequestStatus, string> = {
@@ -28,13 +28,81 @@ function DeviceRows({ device }: { device: DeviceDetails | null | undefined }) {
   );
 }
 
+/**
+ * The student's support code: typed where the phone number goes (app or website), it opens the
+ * account on the staff member's own phone for an hour, to look only. It changes after every use.
+ */
+function SupportCodeCard({ studentId }: { studentId: string }) {
+  const { ar, tr } = useTr();
+  const [data, setData] = React.useState<StudentSupportCode | null>(null);
+  const load = useMutation({
+    mutationFn: (rotate: boolean) => rotate ? api.studentInsights.rotateSupportCode(studentId) : api.studentInsights.supportCode(studentId),
+    onSuccess: (res, rotate) => {
+      setData(res.data);
+      if (rotate) toast.success(tr('الكود اتغيّر، والقديم بطّل يشتغل', 'New code made; the old one no longer works'));
+    },
+    onError: (error) => toast.error(getApiErrorMessage(error, tr('حصلت مشكلة. جرّب تاني.', 'Something went wrong. Try again.'))),
+  });
+  const pretty = data ? data.code.replace(/(\d{4})(?=\d)/g, '$1 ') : '';
+  const copy = async () => {
+    if (!data) return;
+    try { await navigator.clipboard.writeText(data.code); toast.success(tr('الكود اتنسخ', 'Code copied')); } catch { /* the code is on screen */ }
+  };
+  const rotate = () => {
+    if (!window.confirm(tr('تغيير الكود؟ القديم هيبطل يشتغل، وأي جلسة دعم مفتوحة هتتقفل.', 'Make a new code? The old one stops working and open support sessions end.'))) return;
+    load.mutate(true);
+  };
 
-export default function DevicesTab({ studentId, devices, isLoading, isError, canManage, onChanged }: {
+  return (
+    <Card title={tr('كود الدعم', 'Support code')} icon={KeyRound}>
+      <p className="text-[13px] leading-6 text-[#4B5563]">
+        {tr('اكتب الكود ده مكان رقم التليفون في التطبيق أو المنصة، والحساب هيفتح على موبايلك ساعة للعرض بس. جهاز الطالب ومشاهداته مش بيتلمسوا، والكود بيتغيّر لوحده بعد كل استخدام.',
+          'Type this code where the phone number goes, in the app or on the website, to open the account on your phone for an hour, to look only. The student\'s device and views are untouched, and the code changes after every use.')}
+      </p>
+      {!data ? (
+        <button type="button" onClick={() => load.mutate(false)} disabled={load.isPending} className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#2137D6] px-4 py-2 text-[14px] font-semibold text-white hover:bg-[#1A2DB0] disabled:opacity-50">
+          {load.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}{tr('إظهار الكود', 'Show the code')}
+        </button>
+      ) : (
+        <div className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <span dir="ltr" className="rounded-xl bg-[#F3F4F6] px-4 py-2 font-mono text-[20px] font-bold tracking-wider text-[#111827]">{pretty}</span>
+            <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2 text-[13px] font-semibold text-[#111827] hover:bg-[#F9FAFB]">
+              <Copy className="h-4 w-4" />{tr('نسخ', 'Copy')}
+            </button>
+            <button type="button" onClick={rotate} disabled={load.isPending} className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-[13px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
+              {load.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}{tr('تغيير الكود', 'New code')}
+            </button>
+          </div>
+          {data.sessions.length > 0 && (
+            <div>
+              <p className="mb-2 text-[12px] font-semibold text-[#6B7280]">{tr('آخر مرات الدخول بالكود', 'Recent support sign-ins')}</p>
+              <ul className="flex flex-col gap-2">
+                {data.sessions.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EEEEEE] px-3 py-2 text-[13px]">
+                    <span className="font-semibold text-[#111827]">{s.staff || '—'} · <span className="font-normal text-[#4B5563]">{deviceLabel(s.device)}</span></span>
+                    <span className="text-[12px] text-[#6B7280]">
+                      {formatDate(s.started_at, ar)}
+                      {s.live && <span className="ms-2 rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">{tr('شغالة دلوقتي', 'Live now')}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export default function DevicesTab({ studentId, devices, isLoading, isError, canManage, canSupportCode = false, onChanged }: {
   studentId: string;
   devices: StudentDevices | undefined;
   isLoading: boolean;
   isError: boolean;
   canManage: boolean;
+  canSupportCode?: boolean;
   onChanged: () => void;
 }) {
   const { ar, tr } = useTr();
@@ -125,6 +193,8 @@ export default function DevicesTab({ studentId, devices, isLoading, isError, can
           )}
         </Card>
       </div>
+
+      {canSupportCode && <SupportCodeCard studentId={studentId} />}
 
       <Card title={tr('سجل طلبات تغيير الجهاز', 'Device change requests')} icon={History}>
         {devices.requests.length === 0 ? (

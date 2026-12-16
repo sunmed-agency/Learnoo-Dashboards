@@ -15,7 +15,7 @@ export type PermissionKey =
   | 'notes.view' | 'notes.create' | 'notes.edit' | 'notes.delete'
   | 'library.view' | 'library.create' | 'library.edit' | 'library.delete'
   | 'schedules.view' | 'schedules.upload' | 'schedules.delete'
-  | 'students.view' | 'students.notes' | 'students.create' | 'students.edit' | 'students.delete' | 'students.deactivate' | 'students.archive'
+  | 'students.view' | 'students.notes' | 'students.create' | 'students.edit' | 'students.delete' | 'students.deactivate' | 'students.archive' | 'students.support_login'
   | 'devices.view' | 'devices.approve' | 'devices.cancel' | 'devices.reset'
   | 'codes.view' | 'codes.create' | 'codes.edit' | 'codes.delete' | 'activation.sheet'
   | 'preactivations.view' | 'preactivations.delete'

@@ -29,4 +29,6 @@ export interface CurrentUser {
   image?: string | null;
   activity_stats?: CurrentUserActivityStats | null;
   device_access?: CurrentUserDeviceAccess | null;
+  /** Staff signed in with the student's support code: when the session ends. */
+  support_session?: { expires_at: string } | null;
 }

@@ -98,6 +98,15 @@ export default function StudentLayoutShell({
       <StudentNotificationsRuntime initialNotifications={initialNotifications} />
 
       <div className="relative z-[1] flex h-dvh min-w-0 flex-1 flex-col overflow-y-auto">
+        {currentUser?.support_session && (
+          <div dir="rtl" className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-amber-500 px-4 py-2 text-center text-[14px] font-bold text-white shadow">
+            <span>وضع الدعم: إنت داخل على حساب {currentUser.full_name || [currentUser.first_name, currentUser.last_name].filter(Boolean).join(" ")} للعرض بس.</span>
+            <span className="font-semibold opacity-90">
+              مفيش مشاهدات بتتحسب ولا تعديل. الجلسة بتخلص الساعة{" "}
+              {new Date(currentUser.support_session.expires_at).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })}
+            </span>
+          </div>
+        )}
         <Navbar currentUser={currentUser} />
 
         <main className="min-w-0 flex-1 px-4 py-4 pb-6 sm:px-5 sm:py-5 lg:px-16 lg:py-5">

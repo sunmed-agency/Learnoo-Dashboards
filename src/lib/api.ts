@@ -747,7 +747,8 @@ export const codesApi = {
 export interface CodeGroup {
   id: number;
   name: string;
-  courses: { id: number; title: string }[];
+  /** path: the subject's full tree path (University / Faculty / ... / Subject). */
+  courses: { id: number; title: string; path: string }[];
   codes_count: number;
   used_count: number;
   created_by: string | null;
@@ -760,7 +761,7 @@ export interface CodeGroupCode {
   is_used: boolean;
   used_at: string | null;
   used_by: { id: string; name: string; phone: string | null } | null;
-  opened_course: { id: number; title: string | null } | null;
+  opened_course: { id: number; title: string | null; path: string | null } | null;
   created_at: string | null;
 }
 

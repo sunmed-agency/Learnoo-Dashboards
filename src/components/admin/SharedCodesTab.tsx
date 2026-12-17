@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { Loader2, Plus, Search, Pencil, Trash2, Download, Eye, EyeOff, KeyRound, X, Check } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, Download, Eye, EyeOff, KeyRound, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { api, codeGroupsApi, type CodeGroup, type CodeGroupCode } from '@/src/lib/api';
+import { codeGroupsApi, type CodeGroup, type CodeGroupCode } from '@/src/lib/api';
+import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 import { DeleteModal } from '@/src/components/ui/DeleteModal';
 
 type Props = { canCreate: boolean; canEdit: boolean; canDelete: boolean };
@@ -18,7 +19,6 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
   const L = (a: string, e: string) => (ar ? a : e);
 
   const [groups, setGroups] = useState<CodeGroup[] | null>(null);
-  const [courses, setCourses] = useState<{ id: number; title: string }[]>([]);
   const [editing, setEditing] = useState<CodeGroup | 'new' | null>(null);
   const [deleting, setDeleting] = useState<CodeGroup | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,10 +40,6 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
 
   useEffect(() => {
     load();
-    api.courses
-      .list({ per_page: 1000 })
-      .then((res) => setCourses((res.data ?? []).map((c) => ({ id: Number(c.id), title: c.attributes?.title ?? `#${c.id}` }))))
-      .catch(() => setCourses([]));
   }, [load]);
 
   const showCodes = async (group: CodeGroup, force = false) => {
@@ -63,7 +59,7 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
 
   const download = (group: CodeGroup, rows: { code: string; status?: string; student?: string; opened?: string }[], suffix: string) => {
     import('xlsx').then((XLSX) => {
-      const subjects = group.courses.map((c) => c.title).join(' - ');
+      const subjects = group.courses.map((c) => c.path || c.title).join('\n');
       const header = rows.some((r) => r.status !== undefined)
         ? ['#', L('الكود', 'Code'), L('الحالة', 'Status'), L('الطالب', 'Student'), L('المادة اللي اتفتحت', 'Subject opened')]
         : ['#', L('الكود', 'Code')];
@@ -108,7 +104,7 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
       code: c.code,
       status: c.is_used ? L('اتستخدم', 'Used') : L('متاح', 'Available'),
       student: c.used_by ? `${c.used_by.name}${c.used_by.phone ? ` (${c.used_by.phone})` : ''}` : '',
-      opened: c.opened_course?.title ?? '',
+      opened: c.opened_course?.path ?? c.opened_course?.title ?? '',
     })), 'all');
   };
 
@@ -154,7 +150,6 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
       {editing !== null && (
         <GroupForm
           L={L}
-          courses={courses}
           group={editing === 'new' ? null : editing}
           onCancel={() => setEditing(null)}
           onSaved={(saved) => {
@@ -185,11 +180,17 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
                     <KeyRound className="w-4 h-4 text-[#2137D6]" />
                     <span className="font-bold text-[#1E293B]">{group.name}</span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <ul className="flex flex-col gap-1">
                     {group.courses.map((c) => (
-                      <span key={c.id} className="text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700">{c.title}</span>
+                      <li key={c.id} className="text-xs px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 leading-relaxed">
+                        {(c.path || c.title).split(' / ').map((part, i, all) => (
+                          <span key={i} className={i === all.length - 1 ? 'font-bold' : 'text-blue-600'}>
+                            {part}{i < all.length - 1 ? ' › ' : ''}
+                          </span>
+                        ))}
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                   <div className="text-xs text-[#64748B]">
                     {L(`${group.codes_count} كود، اتستخدم منهم ${group.used_count}`, `${group.codes_count} codes, ${group.used_count} used`)}
                     {group.created_by ? ` · ${L('عملها', 'by')} ${group.created_by}` : ''}
@@ -277,7 +278,7 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
                               </span>
                             </td>
                             <td className="px-3 py-2">{c.used_by ? `${c.used_by.name}${c.used_by.phone ? ` (${c.used_by.phone})` : ''}` : '-'}</td>
-                            <td className="px-3 py-2">{c.opened_course?.title ?? '-'}</td>
+                            <td className="px-3 py-2 text-xs">{c.opened_course?.path ?? c.opened_course?.title ?? '-'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -308,14 +309,12 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
 
 function GroupForm({
   L,
-  courses,
   group,
   onCancel,
   onSaved,
   errorText,
 }: {
   L: (a: string, e: string) => string;
-  courses: { id: number; title: string }[];
   group: CodeGroup | null;
   onCancel: () => void;
   onSaved: (g: CodeGroup) => void;
@@ -323,18 +322,7 @@ function GroupForm({
 }) {
   const [name, setName] = useState(group?.name ?? '');
   const [picked, setPicked] = useState<number[]>(group?.courses.map((c) => c.id) ?? []);
-  const [search, setSearch] = useState('');
   const [saving, setSaving] = useState(false);
-
-  // Subjects already in the group stay listed even if the subjects list did not include them.
-  const all = useMemo(() => {
-    const map = new Map(courses.map((c) => [c.id, c]));
-    group?.courses.forEach((c) => { if (!map.has(c.id)) map.set(c.id, c); });
-    return [...map.values()];
-  }, [courses, group]);
-  const shown = all.filter((c) => c.title.toLowerCase().includes(search.trim().toLowerCase()));
-
-  const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
   const save = async () => {
     if (!name.trim()) { toast.error(L('اكتب اسم المجموعة.', 'Enter a group name.')); return; }
@@ -369,42 +357,16 @@ function GroupForm({
         />
       </label>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-bold text-[#475569]">
-          {L('المواد اللي الأكواد تفتحها', 'Subjects the codes can open')} ({picked.length})
-        </span>
-        <div className="border border-[#E2E8F0] rounded-xl overflow-hidden">
-          <div className="flex items-center gap-2 px-3 py-2.5 border-b border-[#F1F5F9] bg-[#F8FAFC]/50">
-            <Search className="w-4 h-4 text-[#94A3B8]" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={L('دوّر على مادة...', 'Search subjects...')}
-              className="w-full bg-transparent text-sm focus:outline-none"
-            />
-          </div>
-          <div className="max-h-64 overflow-y-auto p-2 flex flex-col gap-1">
-            {shown.length === 0 ? (
-              <div className="py-6 text-center text-sm text-[#64748B]">{L('مفيش مواد.', 'No subjects.')}</div>
-            ) : (
-              shown.map((c) => {
-                const on = picked.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => toggle(c.id)}
-                    className={`flex items-center gap-2 text-start px-3 py-2 rounded-lg text-sm ${on ? 'bg-[#2137D6]/10 text-[#2137D6] font-medium' : 'hover:bg-slate-50 text-[#1E293B]'}`}
-                  >
-                    <span className={`w-4 h-4 rounded border flex items-center justify-center ${on ? 'bg-[#2137D6] border-[#2137D6]' : 'border-[#CBD5E1]'}`}>
-                      {on && <Check className="w-3 h-3 text-white" />}
-                    </span>
-                    {c.title}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
+        <CourseTreeSelect
+          inline
+          multiple
+          searchCoursesDirectly
+          value={picked.map(String)}
+          onMultiChange={(ids) => setPicked(ids.map(Number).filter((n) => Number.isFinite(n)))}
+          label={`${L('المواد اللي الأكواد تفتحها', 'Subjects the codes can open')} (${picked.length})`}
+          searchPlaceholder={L('دوّر على مادة أو فرقة أو كلية...', 'Search subject, year or faculty...')}
+          required
+        />
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="px-4 py-2.5 border border-[#E2E8F0] rounded-xl text-sm">{L('إلغاء', 'Cancel')}</button>

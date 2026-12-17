@@ -81,6 +81,8 @@ export default function ActivationPage() {
     'Quiz': 'App\\Models\\Quiz',
     'Department': 'App\\Models\\Department',
     'Shared code': 'App\\Models\\CodeGroup',
+    // Every code that is not a shared one (the server reads 'individual')
+    'Individual codes': 'individual',
   };
 
   const mappedTypeFilter = typeFilter !== 'All Types' ? codeableTypeMap[typeFilter] : undefined;
@@ -309,7 +311,7 @@ export default function ActivationPage() {
 
   const filteredCodes = codes?.filter((code) => {
     const matchesSearch = code.attributes.code.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = typeFilter === 'All Types' || code.attributes.codeable_type === codeableTypeMap[typeFilter];
+    const matchesType = typeFilter === 'All Types' || (typeFilter === 'Individual codes' ? code.attributes.codeable_type !== 'App\\Models\\CodeGroup' : code.attributes.codeable_type === codeableTypeMap[typeFilter]);
     const matchesStatus = statusFilter === 'All' ||
       (statusFilter === 'Used' && code.attributes.is_used) ||
       (statusFilter === 'Available' && !code.attributes.is_used);
@@ -590,6 +592,7 @@ export default function ActivationPage() {
                   { value: 'Live Room', label: t('activation.types.liveRoom') },
                   { value: 'Quiz', label: t('activation.types.quiz') },
                   { value: 'Shared code', label: tx('Shared codes') },
+                  { value: 'Individual codes', label: tx('Individual codes') },
                 ],
                 value: typeFilter === 'All Types' ? '' : typeFilter,
                 onChange: (val) => {

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
 import { codeGroupsApi } from '@/src/lib/api';
-import { ArrowLeft, Save, Loader2 } from 'lucide-react';
+import { ArrowLeft, Save, Loader2, Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useCode, useUpdateCode } from '@/src/hooks';
@@ -229,19 +229,31 @@ export default function EditCodePage() {
                   </div>
                 )}
                 {codeType === 'App\\Models\\Quiz' && <input type="search" aria-label={t('activation.types.quiz')} value={quizSearch} onChange={event => setQuizSearch(event.target.value)} className="rounded-xl border p-3" />}
-                <select
-                  className="w-full px-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all appearance-none cursor-pointer"
-                  value={itemId}
-                  onChange={(e) => setItemId(e.target.value)}
-                  required
-                >
-                  <option value="">{t('activation.generate.selectType')} {CODE_TYPES.find(t => t.value === codeType)?.label}</option>
-                  {items.map((item: any) => (
-                    <option key={item.id} value={String(item.id)}>
-                      {item.attributes.title || item.attributes.name || `Item ${item.id}`}
-                    </option>
-                  ))}
-                </select>
+                {/* The items sit in a frame with its own scroll (not a native dropdown) */}
+                <div role="listbox" className="max-h-[300px] overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-2 custom-scrollbar">
+                  {items.length === 0 ? (
+                    <p className="py-6 text-center text-sm text-[#94A3B8]">{ar ? 'مفيش عناصر' : 'No items'}</p>
+                  ) : (
+                    items.map((item: any) => {
+                      const selected = String(item.id) === String(itemId);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => setItemId(String(item.id))}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-sm transition-colors ${selected ? 'bg-[#2137D6] font-semibold text-white' : 'text-[#1E293B] hover:bg-[#F1F5F9]'}`}
+                        >
+                          <span dir="auto" className="min-w-0 flex-1 whitespace-normal break-words">
+                            {item.attributes.title || item.attributes.name || `Item ${item.id}`}
+                          </span>
+                          {selected && <Check className="h-4 w-4 shrink-0" />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
             )}
           </div>

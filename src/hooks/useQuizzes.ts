@@ -96,7 +96,8 @@ export function useCopyQuiz() {
   const mutation = useMutation({
     mutationFn: (id: number) => api.quizzes.copy(id).then((response) => response.data),
     onSuccess: async (quiz) => {
-      if (quiz?.id != null) queryClient.setQueryData(quizKeys.detail(Number(quiz.id)), quiz);
+      // The edit page reads the copy fresh from the server (sections included), not this answer.
+      if (quiz?.id != null) queryClient.removeQueries({ queryKey: quizKeys.detail(Number(quiz.id)) });
       await queryClient.invalidateQueries({ queryKey: quizKeys.lists() });
     },
   });

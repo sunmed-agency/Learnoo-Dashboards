@@ -772,18 +772,7 @@ const speedMenuLabel =
           {subMenu === 'quality' && canSelectQuality && onQualityChange && (
             <div className="flex flex-col gap-0.5 p-2">
               {backRow}
-              <button
-                type="button"
-                onClick={() => onQualitySelect('auto')}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition hover:bg-white/10 ${
-                  qualityValue === 'auto' ? 'text-[#3ea6ff]' : 'text-white'
-                }`}
-              >
-                <span className="flex-1">{autoOptionLabel}</span>
-                {qualityValue === 'auto' ? (
-                  <span className="text-xs font-bold uppercase tracking-wide">✓</span>
-                ) : null}
-              </button>
+              {/* No "Auto" (owner's decision, 17 Dec 2026): the picked quality stays. */}
               {qualityOptions.map((opt) => {
                 const active =
                   qualityValue === opt.id ||

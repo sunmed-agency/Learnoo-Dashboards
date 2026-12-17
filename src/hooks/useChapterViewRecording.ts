@@ -63,6 +63,9 @@ export type WatchMeterActions = {
 
 /** How often the played seconds are sent. */
 export const HEARTBEAT_MS = 15_000;
+
+/** Shown when a lesson is already open on another device (the server says the same on a refused heartbeat). */
+export const PLAYING_ELSEWHERE_MESSAGE = 'فيه درس مفتوح على حسابك دلوقتي على جهاز تاني. الفيديو يشتغل على جهاز واحد بس في نفس الوقت، فاقفل الدرس على الجهاز التاني الأول، وبعدين افتحه هنا.';
 /** A jump in the video bigger than this between two time updates is a seek, not watching (2x speed ≈ 0.5 s). */
 export const MAX_PLAY_STEP_SECONDS = 4;
 
@@ -122,6 +125,8 @@ export function useChapterViewRecording({
         if (!active) return;
         // A new opening with no view left: closed before anything plays.
         if (s.tracked && viewsUsedUp(s)) { onLockedRef.current?.('views'); return; }
+        // A lesson is open on another device: the first one keeps playing, this one waits.
+        if (s.tracked && s.playing_elsewhere) { onLockedRef.current?.('refused', PLAYING_ELSEWHERE_MESSAGE); return; }
         setMeter((m) => ({
           ...m, ready: true, tracked: s.tracked, threshold: s.threshold_seconds, percent: s.percent,
           remaining: s.views?.remaining ?? null, limit: s.views?.limit ?? 0, resumeSeconds: s.resume_seconds ?? 0, carriesOn: Boolean(s.carries_on),
@@ -156,7 +161,7 @@ export function useChapterViewRecording({
       if (cancelled) return;
       const el = videoRef.current;
 
-      const send = async (keepalive = false, force = false) => {
+      const send = async (keepalive = false, force = false, closing = false) => {
         if (stopped || (inFlight && !keepalive)) return false;
         // Without a <video> (embedded player) the visible time stands in for the played time.
         const watched = el ? Math.floor(pending) : HEARTBEAT_MS / 1000;
@@ -171,7 +176,7 @@ export function useChapterViewRecording({
         const duration = el && Number.isFinite(el.duration) && el.duration > 0 ? Math.round(el.duration) : undefined;
         inFlight = true;
         try {
-          const result = await api.chapters.watchHeartbeat(chapterId, { session_id: sessionId, watched, position, duration, agreed: mayCount }, keepalive);
+          const result = await api.chapters.watchHeartbeat(chapterId, { session_id: sessionId, watched, position, duration, agreed: mayCount, ...(closing ? { closing: true } : {}) }, keepalive);
           if (result?.tracked && !keepalive) {
             sessionCounted = Boolean(result.session_counted);
             setMeter((m) => ({
@@ -251,7 +256,8 @@ export function useChapterViewRecording({
       };
       const onPauseOrEnd = () => { void send(); };
       const onHide = () => { if (document.visibilityState === 'hidden') void send(true); };
-      const onPageHide = () => { void send(true); };
+      // The page is closing: the last heartbeat lets go of the account, so another device may play.
+      const onPageHide = () => { void send(true, true, true); };
 
       if (el) {
         el.addEventListener('timeupdate', onTimeUpdate);
@@ -265,9 +271,11 @@ export function useChapterViewRecording({
       }
       document.addEventListener('visibilitychange', onHide);
       window.addEventListener('pagehide', onPageHide);
+      // Paused or not, the open lesson keeps telling the server it is here: while it does,
+      // another device may not play (the first one keeps the account).
       const interval = window.setInterval(() => {
         if (!el && document.visibilityState !== 'visible') return;
-        void send();
+        void send(false, true);
       }, HEARTBEAT_MS);
 
       detach = () => {
@@ -284,8 +292,8 @@ export function useChapterViewRecording({
         }
         document.removeEventListener('visibilitychange', onHide);
         window.removeEventListener('pagehide', onPageHide);
-        // Leaving the lesson inside the site: send what is left.
-        if (el) void send(true);
+        // Leaving the lesson inside the site: send what is left and let go of the account.
+        void send(true, true, true);
       };
     });
 

@@ -192,15 +192,19 @@ function parseHlsQualityLevelsFromManifest(
 
 /**
  * The quality a student picked in the gear menu stays their choice for every lesson
- * (e.g. 240p on a weak connection) until they pick "Auto" again.
+ * (e.g. 240p on a weak connection). Owner's decision (17 Dec 2026): there is no "Auto" any
+ * more; the player stays on the picked quality, 480p until the student picks another, and
+ * offers 240p when the connection cannot keep up.
  */
 const SAVED_QUALITY_KEY = 'learnoo.videoQuality';
+const DEFAULT_QUALITY = '480p';
 
-function readSavedQuality(): string | null {
+function readSavedQuality(): string {
   try {
-    return typeof window === 'undefined' ? null : window.localStorage.getItem(SAVED_QUALITY_KEY);
+    const saved = typeof window === 'undefined' ? null : window.localStorage.getItem(SAVED_QUALITY_KEY);
+    return saved && saved !== 'auto' ? saved : DEFAULT_QUALITY;
   } catch {
-    return null;
+    return DEFAULT_QUALITY;
   }
 }
 
@@ -516,8 +520,10 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
     const [qualityOptions, setQualityOptions] = useState<QualityOption[]>(() =>
       buildMergedQualityOptions([])
     );
-    const [selectedQuality, setSelectedQuality] = useState<string | 'auto'>('auto');
-    const [autoQualityEnabled, setAutoQualityEnabled] = useState(true);
+    const [selectedQuality, setSelectedQuality] = useState<string | 'auto'>(DEFAULT_QUALITY);
+    const [autoQualityEnabled, setAutoQualityEnabled] = useState(false);
+    /** The connection cannot keep up with the picked quality: offer the light one (240p). */
+    const [weakNetworkOffer, setWeakNetworkOffer] = useState(false);
     const [showPlaybackSwitching, setShowPlaybackSwitching] = useState(false);
     /**
      * Fullscreen inside the page (the shell covers the viewport). Used where the
@@ -674,6 +680,67 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
       [qualityOptions]
     );
 
+    /**
+     * The picked quality keeps stopping to load (twice within a minute, or once for more than
+     * 3 s): offer the light copy. Not while seeking or before the video first plays, not when
+     * the lightest copy already plays, and once per video when the student says no.
+     */
+    useEffect(() => {
+      const video = localRef.current;
+      if (!video || !src) return;
+      let played = false;
+      let declined = false;
+      let stalls: number[] = [];
+      let longStall: number | undefined;
+      const lightestIndex = (): number | null => {
+        const levels = hlsInstanceRef.current?.levels ?? [];
+        if (levels.length < 2) return null;
+        let best = 0;
+        levels.forEach((l, i) => { if ((l.height ?? 0) < (levels[best].height ?? 0)) best = i; });
+        return best;
+      };
+      const offer = () => {
+        const hls = hlsInstanceRef.current;
+        const lightest = lightestIndex();
+        if (declined || !hls || null === lightest || hls.currentLevel === lightest || hls.loadLevel === lightest) return;
+        setWeakNetworkOffer(true);
+      };
+      const onWaiting = () => {
+        if (!played || video.seeking) return;
+        const now = Date.now();
+        stalls = [...stalls.filter((t) => now - t < 60_000), now];
+        if (stalls.length >= 2) offer();
+        window.clearTimeout(longStall);
+        longStall = window.setTimeout(() => { if (!video.paused && video.readyState < 3 && !video.seeking) offer(); }, 3_000);
+      };
+      const onPlaying = () => { played = true; window.clearTimeout(longStall); };
+      const onSeeking = () => window.clearTimeout(longStall);
+      const onDeclined = () => { declined = true; };
+      video.addEventListener('waiting', onWaiting);
+      video.addEventListener('playing', onPlaying);
+      video.addEventListener('seeking', onSeeking);
+      video.addEventListener('learnoo-weak-network-declined', onDeclined);
+      return () => {
+        window.clearTimeout(longStall);
+        video.removeEventListener('waiting', onWaiting);
+        video.removeEventListener('playing', onPlaying);
+        video.removeEventListener('seeking', onSeeking);
+        video.removeEventListener('learnoo-weak-network-declined', onDeclined);
+      };
+    }, [src]);
+
+    const acceptWeakNetworkOffer = useCallback(() => {
+      setWeakNetworkOffer(false);
+      const lowest = qualityOptions.filter((q) => typeof q.height === 'number').sort((a, b) => (a.height ?? 0) - (b.height ?? 0));
+      const target = lowest.find((q) => q.id === '240p') ?? lowest[0];
+      if (target) setQualityLevel(target.id);
+    }, [qualityOptions, setQualityLevel]);
+
+    const declineWeakNetworkOffer = useCallback(() => {
+      setWeakNetworkOffer(false);
+      localRef.current?.dispatchEvent(new Event('learnoo-weak-network-declined'));
+    }, []);
+
     const onVideoSurfaceClick = useCallback(() => {
       if (!showCustomControls) return;
       const v = localRef.current;
@@ -791,8 +858,9 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
 
       setShowPlaybackSwitching(false);
       setQualityOptions(buildMergedQualityOptions([]));
-      setSelectedQuality('auto');
-      setAutoQualityEnabled(true);
+      setSelectedQuality(readSavedQuality());
+      setAutoQualityEnabled(false);
+      setWeakNetworkOffer(false);
       const iosDevice = isIOSDevice();
       let progressiveFallbackDone = false;
 
@@ -981,7 +1049,8 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
           enableWorker: false,
           lowLatencyMode: false,
           startLevel: -1,
-          capLevelToPlayerSize: true,
+          // No automatic quality: the picked one plays (see readSavedQuality).
+          capLevelToPlayerSize: false,
           maxBufferLength: 30,
           maxMaxBufferLength: 600,
           ...userCfgRest,
@@ -1030,8 +1099,8 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
         const hls = new Hls(defaultConfig);
         hlsInstanceRef.current = hls;
         setQualityOptions(buildMergedQualityOptions([]));
-        setSelectedQuality('auto');
-        setAutoQualityEnabled(true);
+        setSelectedQuality(readSavedQuality());
+        setAutoQualityEnabled(false);
         let networkFatalRetries = 0;
         const maxNetworkFatalRetries = 3;
         let mediaRecoverAttempts = 0;
@@ -1215,15 +1284,20 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
           setQualityOptions(merged);
           setAutoQualityEnabled(hls.autoLevelEnabled);
 
-          // The student's saved quality (e.g. 240p) plays from the start of every lesson.
+          // The student's quality (480p until they pick another) plays from the start of every
+          // lesson and stays: there is no automatic switching any more.
           const saved = readSavedQuality();
-          const savedOption = saved ? merged.find((q) => q.id === saved) : undefined;
-          if (savedOption && typeof savedOption.realLevelIndex === 'number' && hls.levels[savedOption.realLevelIndex]) {
+          const playable = (q?: QualityOption) => Boolean(q && typeof q.realLevelIndex === 'number' && hls.levels[q.realLevelIndex]);
+          const savedOption = [merged.find((q) => q.id === saved), merged.find((q) => q.id === DEFAULT_QUALITY), merged.find((q) => playable(q))].find(playable);
+          if (savedOption && typeof savedOption.realLevelIndex === 'number') {
             hls.startLevel = savedOption.realLevelIndex;
             hls.currentLevel = savedOption.realLevelIndex;
             setAutoQualityEnabled(false);
             setSelectedQuality(savedOption.id);
           }
+          // A video with a single copy (most older ones are 480p only) plays it whatever is
+          // picked, so it shows no quality choice instead of one that changes nothing.
+          if (hls.levels.length <= 1) setQualityOptions([]);
 
           logVideoState(video, 'on MANIFEST_PARSED');
         });
@@ -1604,6 +1678,15 @@ export const HlsVideoPlayer = forwardRef<HTMLVideoElement, HlsVideoPlayerProps>(
               inPageFullscreen={inPageFullscreen}
               onInPageFullscreenChange={setInPageFullscreen}
             />
+          ) : null}
+          {weakNetworkOffer ? (
+            <div dir="rtl" role="alertdialog" className="pointer-events-auto absolute inset-x-3 top-3 z-[10001] mx-auto max-w-md rounded-xl bg-black/85 p-3 text-sm text-white shadow-lg ring-1 ring-white/15 backdrop-blur">
+              <p className="mb-2 leading-6">النت عندك ضعيف والفيديو بيقف. تنزل لجودة 240p عشان يكمل من غير توقف؟</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={acceptWeakNetworkOffer} className="rounded-lg bg-[#2D43D1] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2438b5]">انزل لـ240p</button>
+                <button type="button" onClick={declineWeakNetworkOffer} className="rounded-lg border border-white/30 px-3 py-1.5 text-xs font-semibold text-white/90 hover:bg-white/10">لأ، خليها</button>
+              </div>
+            </div>
           ) : null}
           {viewOverlay ? (
             <div data-controls={showControls ? 'on' : 'off'} className="group/view pointer-events-none absolute inset-0 z-[10000]">

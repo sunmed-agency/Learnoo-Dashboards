@@ -428,7 +428,7 @@ export default function ActivationPage() {
       />
 
       {/* The tabs and the search stay on top while the list scrolls under them. */}
-      <div className="sticky top-0 z-20 -mx-4 px-4 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12 -mt-4 pt-4 pb-3 flex flex-col gap-4 bg-[#F4F6FD]/95 backdrop-blur">
+      <div className="sticky -top-4 md:-top-8 lg:-top-12 z-20 -mx-4 px-4 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12 -mt-4 pt-4 pb-3 flex flex-col gap-4 bg-[#F4F6FD]/95 backdrop-blur">
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-[#E2E8F0]">
         <button

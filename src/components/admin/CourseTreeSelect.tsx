@@ -773,7 +773,7 @@ export function CourseTreeSelect({
       </button>
 
       {isOpen && (
-        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white border border-[#E2E8F0] rounded-2xl shadow-xl z-50 flex flex-col animate-in fade-in duration-200 max-h-[min(80vh,600px)] overflow-hidden">
+        <div className="absolute top-[calc(100%+4px)] left-0 w-full bg-white border border-[#E2E8F0] rounded-2xl shadow-xl z-50 flex flex-col animate-in fade-in duration-200 max-h-[min(50vh,380px)] overflow-hidden">
           {searchBar}
 
           <div className="p-2 overflow-y-auto min-h-0 flex-1 custom-scrollbar">

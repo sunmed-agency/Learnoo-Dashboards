@@ -29,6 +29,7 @@ export default function ActivationPage() {
   const tx = useTx();
   const t = useTranslations();
   const [activeTab, setActiveTab] = useState<TabType>('codes');
+  const [newSharedGroup, setNewSharedGroup] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('All Types');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -354,8 +355,22 @@ export default function ActivationPage() {
       <AdminPageHeader
         title={t('activation.pageTitle')}
         description={t('activation.pageDescription')}
-        actionLabel={t('activation.generateCodes')}
-        actionHref="/doctor/activation/generate"
+        actions={(
+          <>
+            <Link href={'/doctor/activation/generate'} className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-[#2137D6] hover:bg-[#1a2bb3] text-white shadow-lg shadow-blue-200">
+              <Plus className="w-4 h-4" />
+              {tx('Single codes')}
+            </Link>
+            <button
+              type="button"
+              onClick={() => { setActiveTab('shared'); setNewSharedGroup((n) => n + 1); }}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white border-2 border-[#2137D6] text-[#2137D6] hover:bg-[#EEF2FF]"
+            >
+              <SharedCodesIcon className="w-4 h-4" />
+              {tx('Shared codes')}
+            </button>
+          </>
+        )}
       />
 
       {/* Tabs */}
@@ -402,7 +417,7 @@ export default function ActivationPage() {
         </button>
       </div>
 
-      {activeTab === 'shared' && <SharedCodesTab canCreate canEdit canDelete />}
+      {activeTab === 'shared' && <SharedCodesTab canCreate canEdit canDelete newGroupSignal={newSharedGroup} />}
 
       {/* Codes Tab */}
       {activeTab === 'codes' && (

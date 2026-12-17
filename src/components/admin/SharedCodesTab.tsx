@@ -8,13 +8,19 @@ import { codeGroupsApi, type CodeGroup, type CodeGroupCode } from '@/src/lib/api
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
 import { DeleteModal } from '@/src/components/ui/DeleteModal';
 
-type Props = { canCreate: boolean; canEdit: boolean; canDelete: boolean };
+type Props = {
+  canCreate: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  /** Goes up each time the page's "Shared codes" button is pressed: opens a new group form. */
+  newGroupSignal?: number;
+};
 
 /**
  * Shared codes: pick a group of subjects, then generate codes for the group.
  * The student types one code on ANY subject of the group and that one subject opens; the code is then used up.
  */
-export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
+export function SharedCodesTab({ canCreate, canEdit, canDelete, newGroupSignal = 0 }: Props) {
   const ar = useLocale() === 'ar';
   const L = (a: string, e: string) => (ar ? a : e);
 
@@ -41,6 +47,10 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete }: Props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (newGroupSignal > 0 && canCreate) setEditing('new');
+  }, [newGroupSignal, canCreate]);
 
   const showCodes = async (group: CodeGroup, force = false) => {
     if (openCodes[group.id] && !force) {

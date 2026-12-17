@@ -11,6 +11,8 @@ interface AdminPageHeaderProps {
   actionHref?: string;
   backHref?: string;
   onAction?: () => void;
+  /** Several buttons in place of the single action. */
+  actions?: React.ReactNode;
 }
 
 export function AdminPageHeader({
@@ -20,6 +22,7 @@ export function AdminPageHeader({
   actionHref,
   backHref,
   onAction,
+  actions,
 }: AdminPageHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -37,7 +40,7 @@ export function AdminPageHeader({
           <p className="text-sm text-[#64748B] mt-0.5">{description}</p>
         </div>
       </div>
-      {(actionHref || onAction) && actionLabel && (
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : (actionHref || onAction) && actionLabel && (
         <>
           {actionHref ? (
             <Link

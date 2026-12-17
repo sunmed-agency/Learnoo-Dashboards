@@ -276,33 +276,18 @@ export default function ActivationPage() {
 
   const columns: Column<Code>[] = [
     {
-      key: 'code',
-      header: t('activation.columns.code'),
-      render: (item) => (
-        <div className="flex items-center gap-2">
-          <span className="font-mono font-medium text-[#1E293B]">{item.attributes.code}</span>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCopyCode(item.attributes.code);
-            }}
-            className="p-1 hover:bg-[#EEF2FF] rounded transition-colors"
-            title={t('activation.actions.copyCode')}
-          >
-            {copiedCode === item.attributes.code ? (
-              <CheckCircle className="w-4 h-4 text-green-500" />
-            ) : (
-              <Copy className="w-4 h-4 text-[#64748B]" />
-            )}
-          </button>
-        </div>
-      ),
+      key: 'created_at',
+      header: t('activation.columns.created'),
+      render: (item) =>
+        item.attributes.created_at
+          ? new Date(item.attributes.created_at).toLocaleDateString()
+          : '-',
     },
     {
       key: 'type',
       header: t('activation.columns.type'),
       render: (item) => (
-        <span className={`inline-flex px-2.5 py-1 rounded-full text-xs font-medium ${getTypeColor(item.attributes.codeable_type)}`}>
+        <span className={`inline-flex whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-medium ${getTypeColor(item.attributes.codeable_type)}`}>
           {getTypeLabel(item.attributes.codeable_type)}
         </span>
       ),
@@ -312,7 +297,7 @@ export default function ActivationPage() {
       header: t('activation.columns.item'),
       render: (item) => (
         <div className="flex flex-col">
-          <span className="text-sm font-medium text-[#1E293B] truncate max-w-[200px]">
+          <span className="text-sm font-medium text-[#1E293B] line-clamp-2 max-w-[220px]">
             {getItemName(item.attributes.codeable_type, item.attributes.codeable_id)}
           </span>
           <span className="text-xs text-[#94A3B8]">ID: {item.attributes.codeable_id}</span>
@@ -350,7 +335,9 @@ export default function ActivationPage() {
     {
       key: 'opened_course',
       header: tx('Subject used'),
-      render: (item) => item.attributes.opened_course?.title || '-',
+      render: (item) => item.attributes.opened_course?.title
+        ? <span className="line-clamp-2 max-w-[240px]" title={item.attributes.opened_course.title}>{item.attributes.opened_course.title}</span>
+        : '-',
     },
     {
       key: 'used_at',
@@ -367,12 +354,28 @@ export default function ActivationPage() {
       },
     },
     {
-      key: 'created_at',
-      header: t('activation.columns.created'),
-      render: (item) =>
-        item.attributes.created_at
-          ? new Date(item.attributes.created_at).toLocaleDateString()
-          : '-',
+      key: 'code',
+      header: t('activation.columns.code'),
+      render: (item) => (
+        <div className="group flex items-center gap-2">
+          <span className="font-mono font-medium text-[#1E293B] hidden group-hover:inline">{item.attributes.code}</span>
+          <span className="font-mono text-[#94A3B8] tracking-widest group-hover:hidden" aria-hidden="true">••••••••</span>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCopyCode(item.attributes.code);
+            }}
+            className="p-1 hover:bg-[#EEF2FF] rounded transition-colors"
+            title={t('activation.actions.copyCode')}
+          >
+            {copiedCode === item.attributes.code ? (
+              <CheckCircle className="w-4 h-4 text-green-500" />
+            ) : (
+              <Copy className="w-4 h-4 text-[#64748B]" />
+            )}
+          </button>
+        </div>
+      ),
     },
   ];
 

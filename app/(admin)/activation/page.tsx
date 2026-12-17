@@ -455,22 +455,45 @@ export default function ActivationPage() {
           <SharedCodesIcon className="w-4 h-4" />
           {tx('Shared codes')}
         </button>
-        {canCreate && (
-          <div className="ms-auto flex items-center gap-2 py-1.5">
-              <Link href={'/activation/generate'} className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-[#2137D6] hover:bg-[#1a2bb3] text-white shadow-lg shadow-blue-200">
-                <Plus className="w-4 h-4" />
-                {tx('Single codes')}
-              </Link>
+        <div className="ms-auto flex items-center gap-2 py-1.5">
+          {/* On the assign tab, its button sits here too (it submits the form below). */}
+          {activeTab === 'assign' && (
               <button
-                type="button"
-                onClick={() => { setActiveTab('shared'); setNewSharedGroup((n) => n + 1); }}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white border-2 border-[#2137D6] text-[#2137D6] hover:bg-[#EEF2FF]"
+                type="submit"
+                form="assign-form"
+                disabled={isAssigning || !selectedStudent || !selectedCodeId}
+                className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <SharedCodesIcon className="w-4 h-4" />
-                {tx('Shared codes')}
+                {isAssigning ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {t('activation.actions.assigning')}
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="w-4 h-4" />
+                    {t('activation.actions.assign')}
+                  </>
+                )}
               </button>
-          </div>
-        )}
+          )}
+            {canCreate && (
+              <>
+                  <Link href={'/activation/generate'} className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-[#2137D6] hover:bg-[#1a2bb3] text-white shadow-lg shadow-blue-200">
+                    <Plus className="w-4 h-4" />
+                    {tx('Single codes')}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => { setActiveTab('shared'); setNewSharedGroup((n) => n + 1); }}
+                    className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white border-2 border-[#2137D6] text-[#2137D6] hover:bg-[#EEF2FF]"
+                  >
+                    <SharedCodesIcon className="w-4 h-4" />
+                    {tx('Shared codes')}
+                  </button>
+              </>
+            )}
+        </div>
       </div>
       {activeTab === 'codes' && (
           <SearchFilter
@@ -548,7 +571,7 @@ export default function ActivationPage() {
 
       {/* Assign to User Tab */}
       {activeTab === 'assign' && (
-        <form onSubmit={handleAssign} className="flex flex-col gap-6">
+        <form id="assign-form" onSubmit={handleAssign} className="flex flex-col gap-6">
           {/* Success Message */}
           {assignSuccessMessage && (
             <div className="flex items-center gap-3 p-4 bg-green-50 border border-green-200 rounded-xl">
@@ -557,26 +580,6 @@ export default function ActivationPage() {
             </div>
           )}
 
-          {/* Action Button: on top, so it is in view without scrolling past the lists. */}
-          <div className="flex items-center justify-end">
-            <button
-              type="submit"
-              disabled={isAssigning || !selectedStudent || !selectedCodeId}
-              className="flex items-center gap-2 px-8 py-3 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isAssigning ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  {t('activation.actions.assigning')}
-                </>
-              ) : (
-                <>
-                  <UserPlus className="w-4 h-4" />
-                  {t('activation.actions.assign')}
-                </>
-              )}
-            </button>
-          </div>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
           {/* Student Selection */}
           <section className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">

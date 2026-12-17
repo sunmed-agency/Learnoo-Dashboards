@@ -8,7 +8,7 @@ import { useTx } from '@/src/lib/ui-text';
 
 export interface Column<T> {
   key: string;
-  header: string;
+  header: React.ReactNode;
   render?: (item: T) => React.ReactNode;
   width?: string;
 }

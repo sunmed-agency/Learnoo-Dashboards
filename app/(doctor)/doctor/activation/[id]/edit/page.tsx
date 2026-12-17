@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { useQuery } from '@tanstack/react-query';
+import { codeGroupsApi } from '@/src/lib/api';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
@@ -31,7 +33,10 @@ export default function EditCodePage() {
   const router = useRouter();
   const params = useParams();
   const codeId = parseInt(params.id as string);
-  const CODE_TYPES = useCodeTypes(t);
+  const ar = useLocale() === 'ar';
+  // Shared codes: the groups that exist now (a deleted group shows only while it is still this code's group)
+  const { data: codeGroups } = useQuery({ queryKey: ['code-groups', 'names'], queryFn: () => codeGroupsApi.list(true).then((res) => res.data), staleTime: 60_000 });
+  const baseCodeTypes = useCodeTypes(t);
 
   const { data: code, isLoading: isLoadingCode } = useCode(codeId);
   const { mutate: updateCode, isLoading: isUpdating } = useUpdateCode();
@@ -44,6 +49,10 @@ export default function EditCodePage() {
   const isLoadingItems = isLoadingCourses || isLoadingChapters || isLoadingLibraries || isLoadingLiveRooms || isLoadingDepartments;
 
   const [codeType, setCodeType] = useState('');
+  const isSharedCode = code?.attributes.codeable_type === 'App\\Models\\CodeGroup';
+  const CODE_TYPES = isSharedCode
+    ? [...baseCodeTypes, { value: 'App\\Models\\CodeGroup', label: ar ? 'كود مشترك' : 'Shared code' }]
+    : baseCodeTypes;
   const [itemId, setItemId] = useState('');
   const [codeValue, setCodeValue] = useState('');
   const [quizSearch, setQuizSearch] = useState('');
@@ -80,6 +89,10 @@ export default function EditCodePage() {
         return selectedQuiz && !quizzes?.some(quiz => quiz.id === selectedQuiz.id) ? [selectedQuiz, ...(quizzes ?? [])] : (quizzes ?? []);
       case 'App\\Models\\Department':
         return extractItems(departments);
+      case 'App\\Models\\CodeGroup':
+        return (codeGroups ?? [])
+          .filter((g) => !g.archived || String(g.id) === String(code?.attributes.codeable_id))
+          .map((g) => ({ id: g.id, attributes: { name: g.archived ? `${g.name} (${ar ? 'محذوفة' : 'deleted'})` : g.name } }));
       default:
         return [];
     }
@@ -202,6 +215,7 @@ export default function EditCodePage() {
                 value={itemId}
                 onChange={(val) => setItemId(val)}
                 label={t('activation.generate.assignedItem')}
+                inline
                 required
               />
             ) : (

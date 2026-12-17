@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Power, Search, Plus, ChevronDown, Loader2, Trash2, Copy, CheckCircle, List, UserPlus, History, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useDebounce } from 'use-debounce';
@@ -22,7 +22,7 @@ import toast from 'react-hot-toast';
 import { KeyRound as SharedCodesIcon } from 'lucide-react';
 import { SharedCodesTab } from '@/src/components/admin/SharedCodesTab';
 import { useQuery } from '@tanstack/react-query';
-import { codeGroupsApi } from '@/src/lib/api';
+import { api, codeGroupsApi } from '@/src/lib/api';
 import { useTx } from '@/src/lib/ui-text';
 import { useAuthStore } from '@/src/stores/authStore';
 import { can } from '@/src/lib/permissions';
@@ -31,6 +31,7 @@ type TabType = 'codes' | 'assign' | 'history' | 'shared';
 
 export default function ActivationPage() {
   const tx = useTx();
+  const ar = useLocale() === 'ar';
   const permUser = useAuthStore((state) => state.user);
   const canCreate = can(permUser, 'codes.create');
   const canEdit = can(permUser, 'codes.edit');
@@ -45,6 +46,10 @@ export default function ActivationPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedCode, setSelectedCode] = useState<Code | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  // Bulk delete: ids ticked in the codes table (kept while moving between pages)
+  const [bulkIds, setBulkIds] = useState<Set<string>>(new Set());
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
@@ -134,6 +139,45 @@ export default function ActivationPage() {
     }
   };
 
+  const pageCodeIds = (paginatedResponse?.data || []).map((code) => String(code.id));
+  const allPageTicked = pageCodeIds.length > 0 && pageCodeIds.every((id) => bulkIds.has(id));
+  const toggleBulk = (id: string) =>
+    setBulkIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleBulkPage = () =>
+    setBulkIds((prev) => {
+      const next = new Set(prev);
+      pageCodeIds.forEach((id) => (allPageTicked ? next.delete(id) : next.add(id)));
+      return next;
+    });
+
+  const handleConfirmBulkDelete = async () => {
+    const ids = [...bulkIds].map((id) => parseInt(id)).filter((id) => Number.isFinite(id));
+    if (!ids.length) return;
+    setIsBulkDeleting(true);
+    try {
+      let deleted = 0;
+      // The server takes at most 500 ids per request
+      for (let i = 0; i < ids.length; i += 500) {
+        const res = await api.codes.bulkDelete(ids.slice(i, i + 500));
+        deleted += res.deleted_count ?? 0;
+      }
+      toast.success(ar ? `تم حذف ${deleted} كود` : `${deleted} codes deleted`);
+      setBulkIds(new Set());
+      setBulkModalOpen(false);
+    } catch {
+      toast.error(ar ? 'ما قدرناش نحذف الأكواد المحددة. جرّب تاني.' : 'Could not delete the selected codes. Try again.');
+    } finally {
+      setIsBulkDeleting(false);
+      refetchPaginated();
+      refetch();
+    }
+  };
+
   const handleCopyCode = (code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
@@ -210,7 +254,7 @@ export default function ActivationPage() {
   };
 
   // Shared codes show their group's name (not its number).
-  const { data: codeGroups } = useQuery({ queryKey: ['code-groups', 'names'], queryFn: () => codeGroupsApi.list().then((res) => res.data), staleTime: 60_000 });
+  const { data: codeGroups } = useQuery({ queryKey: ['code-groups', 'names'], queryFn: () => codeGroupsApi.list(true).then((res) => res.data), staleTime: 60_000 });
 
   const getItemName = (type: string, id: number) => {
     let item: Course | Chapter | Library | LiveRoom | Quiz | any | undefined;
@@ -257,7 +301,7 @@ export default function ActivationPage() {
       case 'Department':
         return departments?.map((d: any) => ({ value: d.id, label: d.attributes.name })) || [];
       case 'Shared code':
-        return codeGroups?.map((g) => ({ value: String(g.id), label: g.name })) || [];
+        return codeGroups?.map((g) => ({ value: String(g.id), label: g.archived ? `${g.name} (${ar ? 'محذوفة' : 'deleted'})` : g.name })) || [];
       default:
         return [];
     }
@@ -275,6 +319,30 @@ export default function ActivationPage() {
   }) || [];
 
   const columns: Column<Code>[] = [
+    ...(canDelete
+      ? [{
+          key: 'select',
+          header: (
+            <input
+              type="checkbox"
+              checked={allPageTicked}
+              onChange={toggleBulkPage}
+              aria-label={ar ? 'تحديد كل أكواد الصفحة' : 'Select all codes on this page'}
+              className="h-4 w-4 cursor-pointer accent-[#2137D6]"
+            />
+          ),
+          width: '48px',
+          render: (item: Code) => (
+            <input
+              type="checkbox"
+              checked={bulkIds.has(String(item.id))}
+              onChange={() => toggleBulk(String(item.id))}
+              aria-label={ar ? 'تحديد الكود' : 'Select code'}
+              className="h-4 w-4 cursor-pointer accent-[#2137D6]"
+            />
+          ),
+        } as Column<Code>]
+      : []),
     {
       key: 'created_at',
       header: t('activation.columns.created'),
@@ -556,6 +624,54 @@ export default function ActivationPage() {
       {/* Codes Tab */}
       {activeTab === 'codes' && (
         <>
+
+          {canDelete && bulkIds.size > 0 && (
+
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3">
+
+              <span className="text-sm font-bold text-[#991B1B]">
+
+                {ar ? `تم تحديد ${bulkIds.size} كود` : `${bulkIds.size} codes selected`}
+
+              </span>
+
+              <div className="flex items-center gap-2">
+
+                <button
+
+                  type="button"
+
+                  onClick={() => setBulkIds(new Set())}
+
+                  className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm font-semibold text-[#475569] hover:bg-[#F8FAFC]"
+
+                >
+
+                  {ar ? 'إلغاء التحديد' : 'Clear selection'}
+
+                </button>
+
+                <button
+
+                  type="button"
+
+                  onClick={() => setBulkModalOpen(true)}
+
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#EF4444] px-3 py-2 text-sm font-bold text-white hover:bg-[#DC2626]"
+
+                >
+
+                  <Trash2 className="h-4 w-4" />
+
+                  {ar ? 'حذف المحدد' : 'Delete selected'}
+
+                </button>
+
+              </div>
+
+            </div>
+
+          )}
 
           <DataTable
             data={paginatedResponse?.data || []}
@@ -958,6 +1074,26 @@ export default function ActivationPage() {
           )}
         </div>
       )}
+
+      <DeleteModal
+
+        isOpen={bulkModalOpen}
+
+        onClose={() => setBulkModalOpen(false)}
+
+        onConfirm={handleConfirmBulkDelete}
+
+        title={ar ? 'حذف الأكواد المحددة' : 'Delete selected codes'}
+
+        description={ar
+
+          ? `هتحذف ${bulkIds.size} كود مرة واحدة. الحذف مالوش رجوع.`
+
+          : `You are about to delete ${bulkIds.size} codes at once. This cannot be undone.`}
+
+        isLoading={isBulkDeleting}
+
+      />
 
       <DeleteModal
         isOpen={deleteModalOpen}

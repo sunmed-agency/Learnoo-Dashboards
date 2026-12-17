@@ -54,7 +54,7 @@ import {
 } from '@/src/lib/exam-form';
 import { ExamBannerField } from '@/src/components/exams/ExamBannerField';
 import { ExamSectionsField, QuestionSectionSelect } from '@/components/exams/ExamSectionsField';
-import { countQuestionsBySection, type ExamFormSection } from '@/src/lib/exam-form';
+import { countQuestionsBySection, distributeMarksEqually, parseQuestionScore, type ExamFormSection } from '@/src/lib/exam-form';
 
 
 export default function CreateExamPage() {
@@ -575,6 +575,10 @@ export default function CreateExamPage() {
           value={sections}
           onChange={setSections}
           questionCounts={countQuestionsBySection(questions)}
+          questions={questions}
+          onQuestionSection={(questionId, sectionKey) =>
+            setQuestions((prev) => prev.map((q) => (q.id === questionId ? { ...q, sectionKey } : q)))
+          }
         />
         {/* Exam Details Section */}
         <section className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">
@@ -801,14 +805,8 @@ export default function CreateExamPage() {
               onClick={() => {
                 const total = Number(examDetails.totalMarks) || 0;
                 if (questions.length > 0 && total > 0) {
-                  const perQuestion = Number((total / questions.length).toFixed(2));
-                  const newQuestions = questions.map(q => ({ ...q, score: perQuestion }));
-
-                  const totalAssigned = Number((perQuestion * questions.length).toFixed(2));
-                  const diff = Number((total - totalAssigned).toFixed(2));
-                  if (diff !== 0) {
-                    newQuestions[newQuestions.length - 1].score = Number((perQuestion + diff).toFixed(2));
-                  }
+                  const scores = distributeMarksEqually(total, questions.length);
+                  const newQuestions = questions.map((q, i) => ({ ...q, score: scores[i] }));
 
                   setQuestions(newQuestions);
                   toast.success(locale === 'ar' ? 'تم توزيع الدرجات بنجاح' : 'Marks distributed successfully');
@@ -921,10 +919,12 @@ export default function CreateExamPage() {
                       <input
                         type="number"
                         min="0"
+                        step="0.01"
+                        inputMode="decimal"
                         className="w-full px-4 py-2.5 bg-white border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
                         id={`score-${q.id}`}
                         value={q.score}
-                        onChange={(e) => updateQuestion(q.id, { score: parseInt(e.target.value) || 0 })}
+                        onChange={(e) => updateQuestion(q.id, { score: parseQuestionScore(e.target.value) })}
                       />
                     </div>
 

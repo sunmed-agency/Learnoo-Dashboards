@@ -736,6 +736,10 @@ export const codesApi = {
 
   delete: (id: number) => del<ApiResponse<Code>>(`/v1/code/${id}`),
 
+  /** Deletes several codes in one request (at most 500 ids). */
+  bulkDelete: (ids: number[]) =>
+    post<{ deleted_ids: number[]; deleted_count: number }>('/v1/code/bulk-delete', { ids }),
+
   activate: (data: ActivateCodeRequest) =>
     post<ApiResponse<ActivateCodeResponse>>('/v1/code/activate', data),
 };
@@ -753,6 +757,8 @@ export interface CodeGroup {
   used_count: number;
   created_by: string | null;
   created_at: string | null;
+  /** Deleted from the list; its codes stay and still work. Only sent with withArchived. */
+  archived?: boolean;
 }
 
 export interface CodeGroupCode {
@@ -766,7 +772,8 @@ export interface CodeGroupCode {
 }
 
 export const codeGroupsApi = {
-  list: () => get<{ data: CodeGroup[] }>('/v1/code-groups'),
+  /** withArchived also returns deleted groups (for the names of their codes). */
+  list: (withArchived = false) => get<{ data: CodeGroup[] }>('/v1/code-groups', withArchived ? { with_archived: 1 } : undefined),
   create: (data: { name: string; course_ids: number[] }) => post<{ data: CodeGroup }>('/v1/code-groups', data),
   update: (id: number, data: { name: string; course_ids: number[] }) => put<{ data: CodeGroup }>(`/v1/code-groups/${id}`, data),
   delete: (id: number) => del<{ deleted_id: number }>(`/v1/code-groups/${id}`),

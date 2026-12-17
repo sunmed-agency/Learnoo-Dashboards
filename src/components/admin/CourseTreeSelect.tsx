@@ -641,7 +641,7 @@ export function CourseTreeSelect({
       <Search className="w-4 h-4 text-[#94A3B8] flex-shrink-0" />
       <input
         type="text"
-        placeholder={searchPlaceholder || `Search ${selectLectures ? 'lectures' : selectChapters ? 'chapters' : 'courses'}...`}
+        placeholder={searchPlaceholder || tx(`Search ${selectLectures ? 'lectures' : selectChapters ? 'chapters' : 'courses'}...`)}
         aria-label={searchPlaceholder || displayLabel}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
@@ -681,6 +681,13 @@ export function CourseTreeSelect({
           </div>
         </div>
 
+        {!multiple && selectedCourse && (
+          <div className="p-2.5 bg-[#EEF2FF] rounded-lg border border-[#2137D6]/20">
+            <p className="text-xs font-semibold text-[#2137D6] whitespace-normal break-words">
+              {selectedCourse.path.join(" › ")}
+            </p>
+          </div>
+        )}
         {multiple && selectedValues.length > 0 && (
           <div className="p-2.5 bg-[#EEF2FF] rounded-lg border border-[#2137D6]/20">
             <p className="text-xs text-[#2137D6]">

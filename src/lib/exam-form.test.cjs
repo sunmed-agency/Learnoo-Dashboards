@@ -88,3 +88,22 @@ test('an imported file name becomes a readable exam title', () => {
   assert.equal(examTitleFromFileName('Midterm__part_1 .PDF'), 'Midterm part 1');
   assert.equal(examTitleFromFileName('Quiz 2 - v1.5.docx'), 'Quiz 2 - v1.5');
 });
+
+test('question scores keep fractions and equal distribution always adds up to the total', () => {
+  const { parseQuestionScore, distributeMarksEqually } = loaded.exports;
+  assert.equal(parseQuestionScore('1.75'), 1.75);
+  assert.equal(parseQuestionScore('1,5'), 1.5);
+  assert.equal(parseQuestionScore('2'), 2);
+  assert.equal(parseQuestionScore('1.756'), 1.76);
+  assert.equal(parseQuestionScore(''), 0);
+  assert.equal(parseQuestionScore('-3'), 0);
+
+  const scores = distributeMarksEqually(100, 57);
+  assert.equal(scores.length, 57);
+  assert.equal(scores.filter((s) => s === 1.76).length, 25);
+  assert.equal(scores.filter((s) => s === 1.75).length, 32);
+  assert.equal(Number(scores.reduce((sum, s) => sum + s, 0).toFixed(2)), 100);
+  assert.deepEqual(distributeMarksEqually(10, 4), [2.5, 2.5, 2.5, 2.5]);
+  assert.deepEqual(distributeMarksEqually(57, 57).every((s) => s === 1), true);
+  assert.deepEqual(distributeMarksEqually(10, 0), []);
+});

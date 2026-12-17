@@ -67,6 +67,24 @@ export function countQuestionsBySection(questions: { sectionKey?: string }[]): R
   }, {});
 }
 
+/** A typed question score: a number of at most two decimals (1.75), never negative; anything else is 0. */
+export function parseQuestionScore(value: string): number {
+  const n = Number.parseFloat(String(value ?? '').trim().replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+}
+
+/**
+ * Splits the total marks over the questions in steps of 0.01, so the scores always add up to the
+ * total: 100 marks over 57 questions gives 25 questions of 1.76 and 32 of 1.75 (not 57 x 1.75 = 99.75).
+ */
+export function distributeMarksEqually(total: number, count: number): number[] {
+  if (count <= 0) return [];
+  const cents = Math.max(0, Math.round(total * 100));
+  const base = Math.floor(cents / count);
+  const extra = cents - base * count;
+  return Array.from({ length: count }, (_, i) => (base + (i < extra ? 1 : 0)) / 100);
+}
+
 /** The section's question limit as a number, or null for no limit. */
 export function sectionLimit(section: Pick<ExamFormSection, 'maxQuestions'>): number | null {
   const n = Number.parseInt(String(section.maxQuestions ?? '').trim(), 10);

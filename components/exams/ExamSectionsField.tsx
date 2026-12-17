@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import { Check, ImagePlus, Layers, Pencil, Plus, Trash2, Upload } from "lucide-react";
@@ -24,11 +24,17 @@ export function ExamSectionsField({
   value,
   onChange,
   questionCounts = {},
+  questions = [],
+  onQuestionSection,
 }: {
   value: ExamFormSection[];
   onChange: (sections: ExamFormSection[]) => void;
   /** section key -> how many questions use it. */
   questionCounts?: Record<string, number>;
+  /** The exam's questions, so a section card can pick its questions from a list. */
+  questions?: SectionQuestionOption[];
+  /** Moves a question into a section ('' = no section). Without it the list is hidden. */
+  onQuestionSection?: (questionId: string, sectionKey: string) => void;
 }) {
   const ar = useLocale() === "ar";
 
@@ -61,8 +67,8 @@ export function ExamSectionsField({
       <div className="flex flex-col gap-4 p-6">
         <p className="text-[13px] leading-relaxed text-[#64748B]">
           {ar
-            ? "القسم مجموعة أسئلة عليها صورة واحدة (معادلة، رسم، حالة). الصورة بتظهر للطالب فوق كل سؤال في القسم بالترتيب، بدل ما تحط نفس الصورة في كل سؤال. حدد عدد أسئلة القسم، واختار القسم من داخل كل سؤال."
-            : "A section is a group of questions that share one image (an equation, a chart, a case). Students see it above each question of the section, in order. Set how many questions it holds and pick the section inside each question."}
+            ? "القسم مجموعة أسئلة عليها صورة واحدة (معادلة، رسم، حالة). الصورة بتظهر للطالب فوق كل سؤال في القسم بالترتيب، بدل ما تحط نفس الصورة في كل سؤال. حدد عدد أسئلة القسم، واختار أسئلته من القايمة اللي في كارت القسم (أو من داخل كل سؤال)."
+            : "A section is a group of questions that share one image (an equation, a chart, a case). Students see it above each question of the section, in order. Set how many questions it holds and tick its questions in the list on the section card (or pick the section inside each question)."}
         </p>
 
         {value.length === 0 ? (
@@ -79,6 +85,19 @@ export function ExamSectionsField({
               ar={ar}
               onChange={(patch) => update(section.key, patch)}
               onRemove={() => remove(section.key)}
+              picker={
+                onQuestionSection ? (
+                  <SectionQuestionPicker
+                    sectionKey={section.key}
+                    sections={value}
+                    questions={questions}
+                    limit={sectionLimit(section)}
+                    count={questionCounts[section.key] ?? 0}
+                    ar={ar}
+                    onQuestionSection={onQuestionSection}
+                  />
+                ) : null
+              }
             />
           ))
         )}
@@ -94,6 +113,7 @@ function SectionRow({
   ar,
   onChange,
   onRemove,
+  picker,
 }: {
   index: number;
   section: ExamFormSection;
@@ -101,6 +121,8 @@ function SectionRow({
   ar: boolean;
   onChange: (patch: Partial<ExamFormSection>) => void;
   onRemove: () => void;
+  /** The question list of this section (open card only). */
+  picker?: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const limit = sectionLimit(section);
@@ -258,7 +280,7 @@ function SectionRow({
           className="w-full rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10"
         />
 
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-bold text-[#475569]">{ar ? "عدد أسئلة القسم" : "Questions in this section"}</span>
             <input
@@ -272,10 +294,11 @@ function SectionRow({
               className="w-36 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10"
             />
           </label>
+          {picker}
           <button
             type="button"
             onClick={save}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2137D6] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1B2DB0]"
+            className="mt-[26px] inline-flex items-center gap-1.5 rounded-xl bg-[#2137D6] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1B2DB0]"
           >
             <Check className="h-4 w-4" />
             {ar ? "حفظ القسم" : "Save section"}
@@ -287,6 +310,93 @@ function SectionRow({
             : "Leave the count empty for no limit. «Save section» folds the card; the exam is saved with the save button below. Deleting a section keeps its questions, without the image."}
         </p>
       </div>
+    </div>
+  );
+}
+
+/** What the section card needs to know about a question. */
+export type SectionQuestionOption = { id: string; text: string; sectionKey?: string };
+
+/**
+ * The question checklist inside an open section card: tick a question to put it in this section
+ * (it leaves its old section), untick to take it out. A full section refuses more ticks.
+ */
+function SectionQuestionPicker({
+  sectionKey,
+  sections,
+  questions,
+  limit,
+  count,
+  ar,
+  onQuestionSection,
+}: {
+  sectionKey: string;
+  sections: ExamFormSection[];
+  questions: SectionQuestionOption[];
+  limit: number | null;
+  count: number;
+  ar: boolean;
+  onQuestionSection: (questionId: string, sectionKey: string) => void;
+}) {
+  const sectionNumber = (key?: string) => {
+    const i = key ? sections.findIndex((s) => s.key === key) : -1;
+    return i >= 0 ? i + 1 : null;
+  };
+
+  const toggle = (question: SectionQuestionOption, checked: boolean) => {
+    if (!checked) {
+      onQuestionSection(question.id, "");
+      return;
+    }
+    if (limit != null && count >= limit) {
+      toast.error(
+        ar
+          ? `القسم ده محدد بـ ${limit} ${limit === 1 ? "سؤال" : "أسئلة"} وكمّل. زوّد عدد أسئلة القسم الأول أو شيل سؤال منه.`
+          : `This section is limited to ${limit} questions and is full. Raise its count or untick a question first.`,
+      );
+      return;
+    }
+    onQuestionSection(question.id, sectionKey);
+  };
+
+  return (
+    <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
+      <span className="text-[12px] font-bold text-[#475569]">{ar ? "أسئلة القسم" : "Questions in this section"}</span>
+      {questions.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs text-[#94A3B8]">
+          {ar ? "لسه مفيش أسئلة في الامتحان. ضيف الأسئلة تحت وارجع اختارها هنا." : "No questions yet. Add them below, then tick them here."}
+        </p>
+      ) : (
+        <div className="max-h-56 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white">
+          {questions.map((question, i) => {
+            const inThis = question.sectionKey === sectionKey;
+            const other = !inThis ? sectionNumber(question.sectionKey) : null;
+            const blocked = !inThis && limit != null && count >= limit;
+            return (
+              <label
+                key={question.id}
+                className={`flex cursor-pointer items-center gap-2.5 border-b border-[#F1F5F9] px-3 py-2 text-xs last:border-b-0 hover:bg-[#F8FAFC] ${inThis ? "bg-[#EEF2FF]/60" : ""} ${blocked ? "opacity-60" : ""}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={inThis}
+                  onChange={(e) => toggle(question, e.target.checked)}
+                  className="h-4 w-4 shrink-0 accent-[#2137D6]"
+                />
+                <span className="shrink-0 font-bold text-[#475569]">{ar ? `س${i + 1}` : `Q${i + 1}`}</span>
+                <span dir="auto" className="min-w-0 flex-1 truncate text-[#334155]">
+                  {question.text.trim() || (ar ? "سؤال من غير نص" : "Untitled question")}
+                </span>
+                {other ? (
+                  <span className="shrink-0 rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+                    {ar ? `في القسم ${other}` : `In section ${other}`}
+                  </span>
+                ) : null}
+              </label>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

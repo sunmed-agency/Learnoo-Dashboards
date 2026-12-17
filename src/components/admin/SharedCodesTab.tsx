@@ -299,8 +299,8 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete, newGroupSignal =
         isLoading={busy}
         title={L('حذف المجموعة', 'Delete group')}
         description={L(
-          `هتتمسح المجموعة «${deleting?.name ?? ''}» وكل أكوادها. لو فيه كود اتستخدم منها، مش هينفع تتمسح.`,
-          `The group "${deleting?.name ?? ''}" and all its codes will be deleted. A group with used codes cannot be deleted.`,
+          `المجموعة «${deleting?.name ?? ''}» هتتشال من القايمة بس. أكوادها هتفضل موجودة: اللي ما اتستخدمش هيفضل شغال، واللي اتستخدم هيفضل متسجل.`,
+          `The group "${deleting?.name ?? ''}" is only removed from the list. Its codes stay: unused ones keep working and used ones keep their record.`,
         )}
         cancelLabel={L('إلغاء', 'Cancel')}
       />

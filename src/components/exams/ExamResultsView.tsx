@@ -694,7 +694,7 @@ function GradeWrittenAnswer({ answerId, attemptId, max, current, comment }: { an
     <div className="flex flex-col gap-2 rounded-md border border-amber-200 bg-amber-50/60 p-2.5 sm:flex-row sm:items-end">
       <label className="flex flex-col gap-1 text-xs font-semibold text-[#1E293B]">
         {tx('Mark')} (0–{max})
-        <input type="number" min={0} max={max} step="0.5" value={score} onChange={(e) => setScore(e.target.value)}
+        <input type="number" min={0} max={max} step="0.01" inputMode="decimal" value={score} onChange={(e) => setScore(e.target.value)}
           className="w-24 rounded-md border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm font-normal outline-none focus:border-[#2137D6]" />
       </label>
       <label className="flex flex-1 flex-col gap-1 text-xs font-semibold text-[#1E293B]">

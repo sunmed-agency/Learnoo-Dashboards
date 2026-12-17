@@ -360,11 +360,9 @@ function GroupForm({
         <CourseTreeSelect
           inline
           multiple
-          searchCoursesDirectly
           value={picked.map(String)}
           onMultiChange={(ids) => setPicked(ids.map(Number).filter((n) => Number.isFinite(n)))}
           label={`${L('المواد اللي الأكواد تفتحها', 'Subjects the codes can open')} (${picked.length})`}
-          searchPlaceholder={L('دوّر على مادة أو فرقة أو كلية...', 'Search subject, year or faculty...')}
           required
         />
       </div>

@@ -409,28 +409,12 @@ export default function ActivationPage() {
       <AdminPageHeader
         title={t('activation.pageTitle')}
         description={t('activation.pageDescription')}
-        actions={canCreate && (
-          <>
-            <Link href={'/activation/generate'} className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-[#2137D6] hover:bg-[#1a2bb3] text-white shadow-lg shadow-blue-200">
-              <Plus className="w-4 h-4" />
-              {tx('Single codes')}
-            </Link>
-            <button
-              type="button"
-              onClick={() => { setActiveTab('shared'); setNewSharedGroup((n) => n + 1); }}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white border-2 border-[#2137D6] text-[#2137D6] hover:bg-[#EEF2FF]"
-            >
-              <SharedCodesIcon className="w-4 h-4" />
-              {tx('Shared codes')}
-            </button>
-          </>
-        )}
       />
 
       {/* The tabs and the search stay on top while the list scrolls under them. */}
       <div className="sticky -top-4 md:-top-8 lg:-top-12 z-20 -mx-4 px-4 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12 -mt-4 pt-4 pb-3 flex flex-col gap-4 bg-[#F4F6FD]/95 backdrop-blur">
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#E2E8F0]">
+      {/* Tabs, with the add buttons at the far end so they stay in view with the tabs. */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0]">
         <button
           onClick={() => setActiveTab('codes')}
           className={`flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all border-b-2 ${activeTab === 'codes'
@@ -471,6 +455,22 @@ export default function ActivationPage() {
           <SharedCodesIcon className="w-4 h-4" />
           {tx('Shared codes')}
         </button>
+        {canCreate && (
+          <div className="ms-auto flex items-center gap-2 py-1.5">
+              <Link href={'/activation/generate'} className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-[#2137D6] hover:bg-[#1a2bb3] text-white shadow-lg shadow-blue-200">
+                <Plus className="w-4 h-4" />
+                {tx('Single codes')}
+              </Link>
+              <button
+                type="button"
+                onClick={() => { setActiveTab('shared'); setNewSharedGroup((n) => n + 1); }}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-white border-2 border-[#2137D6] text-[#2137D6] hover:bg-[#EEF2FF]"
+              >
+                <SharedCodesIcon className="w-4 h-4" />
+                {tx('Shared codes')}
+              </button>
+          </div>
+        )}
       </div>
       {activeTab === 'codes' && (
           <SearchFilter

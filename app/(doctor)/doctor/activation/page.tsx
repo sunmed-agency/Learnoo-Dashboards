@@ -21,6 +21,8 @@ import type { Code, Student, Course, Chapter, Library, LiveRoom, Quiz, ActivateC
 import toast from 'react-hot-toast';
 import { KeyRound as SharedCodesIcon } from 'lucide-react';
 import { SharedCodesTab } from '@/src/components/admin/SharedCodesTab';
+import { useQuery } from '@tanstack/react-query';
+import { codeGroupsApi } from '@/src/lib/api';
 import { useTx } from '@/src/lib/ui-text';
 
 type TabType = 'codes' | 'assign' | 'history' | 'shared';
@@ -192,6 +194,9 @@ export default function ActivationPage() {
     return colors[type] || 'bg-gray-100 text-gray-700';
   };
 
+  // Shared codes show their group's name (not its number).
+  const { data: codeGroups } = useQuery({ queryKey: ['code-groups', 'names'], queryFn: () => codeGroupsApi.list().then((res) => res.data), staleTime: 60_000 });
+
   const getItemName = (type: string, id: number) => {
     let item: Course | Chapter | Library | LiveRoom | Quiz | any | undefined;
     switch (type) {
@@ -213,6 +218,8 @@ export default function ActivationPage() {
       case 'App\\Models\\Department':
         item = departments?.find((d: any) => parseInt(d.id) === id);
         return item?.attributes?.name || `Department #${id}`;
+      case 'App\\Models\\CodeGroup':
+        return codeGroups?.find((g) => Number(g.id) === Number(id))?.name || `${tx('Shared code')} #${id}`;
       default:
         return `Item #${id}`;
     }

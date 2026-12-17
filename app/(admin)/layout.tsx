@@ -42,7 +42,7 @@ export default function AdminLayout({
         <Header />
         {/* Popups move and resize like desktop windows. */}
         <FloatingDialogs />
-        <main className="staff-scroll flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
+        <main className="staff-main-scroll flex-1 overflow-y-auto p-4 md:p-8 lg:p-12">
           <div className="w-full mx-auto">
             {blocked ? null : children}
           </div>

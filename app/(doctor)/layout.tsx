@@ -37,7 +37,7 @@ export default function DoctorLayout({
         <DoctorHeader />
         {/* Popups move and resize like desktop windows. */}
         <FloatingDialogs />
-        <main className="staff-scroll flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <main className="staff-main-scroll flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
           <div className="w-full mx-auto">
             {children}
           </div>

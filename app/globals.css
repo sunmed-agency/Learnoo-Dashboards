@@ -169,6 +169,11 @@ html[data-platform-branding="true"] :is([class~="via-[#6366F1]"], [class~="to-[#
 .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 /* The dashboards' content area: one thin bar, space kept so pages don't shift when it appears. */
+/* The page scroll of the staff dashboards: a full-width bar, always on the right (also in Arabic,
+   where a scroll area would put it on the left). The content keeps the page direction. */
+.staff-main-scroll { scrollbar-width: auto; scrollbar-color: #9AA8E8 #EEF1FB; scrollbar-gutter: stable; overscroll-behavior: contain; }
+[dir="rtl"] .staff-main-scroll { direction: ltr; }
+[dir="rtl"] .staff-main-scroll > * { direction: rtl; }
 .staff-scroll { scrollbar-width: thin; scrollbar-color: #CBD3F2 transparent; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .staff-theme ::-webkit-scrollbar-track { background: transparent; }
 .staff-theme ::-webkit-scrollbar { width: 8px; height: 8px; }

@@ -1175,6 +1175,9 @@ export interface CodeAttributes {
   /** The subject a used shared code opened. */
   opened_course?: { id: number; title: string } | null;
 
+  /** When the code was used (ISO time). */
+  used_at?: string | null;
+
 
 
   created_at: string | null;

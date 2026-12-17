@@ -75,6 +75,7 @@ export default function ActivationPage() {
     'Live Room': 'App\\Models\\LiveRoom',
     'Quiz': 'App\\Models\\Quiz',
     'Department': 'App\\Models\\Department',
+    'Shared code': 'App\\Models\\CodeGroup',
   };
 
   const mappedTypeFilter = typeFilter !== 'All Types' ? codeableTypeMap[typeFilter] : undefined;
@@ -255,6 +256,8 @@ export default function ActivationPage() {
         return quizzes?.map((q) => ({ value: q.id, label: q.attributes.title })) || [];
       case 'Department':
         return departments?.map((d: any) => ({ value: d.id, label: d.attributes.name })) || [];
+      case 'Shared code':
+        return codeGroups?.map((g) => ({ value: String(g.id), label: g.name })) || [];
       default:
         return [];
     }
@@ -350,6 +353,20 @@ export default function ActivationPage() {
       render: (item) => item.attributes.opened_course?.title || '-',
     },
     {
+      key: 'used_at',
+      header: tx('Used on'),
+      render: (item) => {
+        if (!item.attributes.used_at) return '-';
+        const at = new Date(item.attributes.used_at);
+        return (
+          <div className="flex flex-col whitespace-nowrap">
+            <span>{at.toLocaleDateString()}</span>
+            <span className="text-xs text-[#94A3B8]" dir="ltr">{at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+          </div>
+        );
+      },
+    },
+    {
       key: 'created_at',
       header: t('activation.columns.created'),
       render: (item) =>
@@ -407,6 +424,8 @@ export default function ActivationPage() {
         )}
       />
 
+      {/* The tabs and the search stay on top while the list scrolls under them. */}
+      <div className="sticky top-0 z-20 -mx-4 px-4 md:-mx-8 md:px-8 lg:-mx-12 lg:px-12 -mt-4 pt-4 pb-3 flex flex-col gap-4 bg-[#F4F6FD]/95 backdrop-blur">
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-[#E2E8F0]">
         <button
@@ -450,12 +469,7 @@ export default function ActivationPage() {
           {tx('Shared codes')}
         </button>
       </div>
-
-      {activeTab === 'shared' && <SharedCodesTab canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} newGroupSignal={newSharedGroup} />}
-
-      {/* Codes Tab */}
       {activeTab === 'codes' && (
-        <>
           <SearchFilter
             searchPlaceholder={t('activation.filters.searchPlaceholder')}
             searchValue={searchQuery}
@@ -470,6 +484,7 @@ export default function ActivationPage() {
                   { value: 'Library', label: t('activation.types.library') },
                   { value: 'Live Room', label: t('activation.types.liveRoom') },
                   { value: 'Quiz', label: t('activation.types.quiz') },
+                  { value: 'Shared code', label: tx('Shared codes') },
                 ],
                 value: typeFilter === 'All Types' ? '' : typeFilter,
                 onChange: (val) => {
@@ -496,6 +511,14 @@ export default function ActivationPage() {
               },
             ]}
           />
+      )}
+      </div>
+
+      {activeTab === 'shared' && <SharedCodesTab canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} newGroupSignal={newSharedGroup} />}
+
+      {/* Codes Tab */}
+      {activeTab === 'codes' && (
+        <>
 
           <DataTable
             data={paginatedResponse?.data || []}
@@ -523,6 +546,7 @@ export default function ActivationPage() {
       {/* Assign to User Tab */}
       {activeTab === 'assign' && (
         <form onSubmit={handleAssign} className="flex flex-col gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
           {/* Student Selection */}
           <section className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC]/50">
@@ -530,11 +554,11 @@ export default function ActivationPage() {
             </div>
             <div className="p-6 flex flex-col gap-4">
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+                <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                 <input
                   type="text"
                   placeholder={t('activation.sections.searchStudents')}
-                  className="w-full pl-11 pr-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
+                  className="w-full ps-11 pe-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
                   value={studentSearch}
                   onChange={(e) => {
                     setStudentSearch(e.target.value);
@@ -543,7 +567,7 @@ export default function ActivationPage() {
                 />
               </div>
 
-              <div className="max-h-64 overflow-y-auto border border-[#E2E8F0] rounded-xl flex flex-col">
+              <div className="max-h-[440px] overflow-y-auto border border-[#E2E8F0] rounded-xl flex flex-col">
                 {isLoadingAssignStudents ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="w-6 h-6 text-[#2137D6] animate-spin" />
@@ -564,11 +588,15 @@ export default function ActivationPage() {
                           onChange={(e) => setSelectedStudent(e.target.value)}
                           className="w-4 h-4 text-[#2137D6] focus:ring-[#2137D6]"
                         />
-                        <div className="flex-1">
-                          <p className="font-medium text-[#1E293B]">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-[#1E293B] truncate">
                             {student.attributes.first_name} {student.attributes.last_name}
                           </p>
-                          <p className="text-sm text-[#64748B]">{student.attributes.email}</p>
+                          <p className="text-xs text-[#64748B] truncate">
+                            {student.attributes.phone ? <span dir="ltr">{student.attributes.phone}</span> : null}
+                            {student.attributes.phone && student.attributes.email ? ' · ' : ''}
+                            {student.attributes.email}
+                          </p>
                         </div>
                       </label>
                     ))}
@@ -584,7 +612,7 @@ export default function ActivationPage() {
               {assignStudentsRes?.meta && (
                 <div className="px-4 py-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex items-center justify-between">
                   <p className="text-[13px] text-[#64748B]">
-                    {assignStudentsRes.meta.from || 0} - {assignStudentsRes.meta.to || 0} of {assignStudentsRes.meta.total || 0}
+                    {assignStudentsRes.meta.from || 0} - {assignStudentsRes.meta.to || 0} {tx('of')} {assignStudentsRes.meta.total || 0}
                   </p>
                   <div className="flex items-center gap-1">
                     <button
@@ -596,7 +624,7 @@ export default function ActivationPage() {
                         setAssignPage(assignPage - 1);
                       }}
                     >
-                      <ChevronLeft className="w-4 h-4" />
+                      <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
                     </button>
                     <span className="text-[13px] font-medium text-[#1E293B] px-2">{assignPage}</span>
                     <button
@@ -608,7 +636,7 @@ export default function ActivationPage() {
                         setAssignPage(assignPage + 1);
                       }}
                     >
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-4 h-4 rtl:rotate-180" />
                     </button>
                   </div>
                 </div>
@@ -625,13 +653,13 @@ export default function ActivationPage() {
               {/* Code Search */}
               <div className="mb-4">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+                  <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                   <input
                     type="text"
                     placeholder={t('activation.sections.searchCodes')}
                     value={codeSearch}
                     onChange={(e) => setCodeSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
+                    className="w-full ps-9 pe-4 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
                   />
                 </div>
               </div>
@@ -647,7 +675,7 @@ export default function ActivationPage() {
                     code.attributes.code.toLowerCase().includes(codeSearch.toLowerCase())
                   );
                   return filteredCodes.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-64 overflow-y-auto">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto">
                       {filteredCodes.map((code) => (
                         <label
                           key={code.id}
@@ -675,7 +703,7 @@ export default function ActivationPage() {
                                 }`}>
                                 {getTypeLabel(code.attributes.codeable_type)}
                               </span>
-                              <span className="text-xs text-[#64748B] truncate max-w-[150px]">
+                              <span className="text-xs text-[#64748B] truncate min-w-0">
                                 {getItemName(code.attributes.codeable_type, code.attributes.codeable_id)}
                               </span>
                             </div>
@@ -706,6 +734,7 @@ export default function ActivationPage() {
               )}
             </div>
           </section>
+          </div>
 
           {/* Success Message */}
           {assignSuccessMessage && (
@@ -740,19 +769,19 @@ export default function ActivationPage() {
 
       {/* Student History Tab */}
       {activeTab === 'history' && (
-        <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 items-start">
           {/* Student Selection */}
-          <section className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">
+          <section className="xl:col-span-2 bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC]/50">
               <h2 className="text-sm font-bold text-[#1E293B] uppercase tracking-wider">{t('activation.sections.selectStudent')}</h2>
             </div>
             <div className="p-6 flex flex-col gap-4">
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
+                <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#94A3B8]" />
                 <input
                   type="text"
                   placeholder={t('activation.sections.searchStudents')}
-                  className="w-full pl-11 pr-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
+                  className="w-full ps-11 pe-4 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#2137D6] focus:ring-opacity-10 transition-all"
                   value={historyStudentSearch}
                   onChange={(e) => {
                     setHistoryStudentSearch(e.target.value);
@@ -761,7 +790,7 @@ export default function ActivationPage() {
                 />
               </div>
 
-              <div className="max-h-48 overflow-y-auto border border-[#E2E8F0] rounded-xl flex flex-col">
+              <div className="max-h-[440px] overflow-y-auto border border-[#E2E8F0] rounded-xl flex flex-col">
                 {isLoadingHistoryStudents ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="w-6 h-6 animate-spin text-[#2137D6]" />
@@ -772,15 +801,19 @@ export default function ActivationPage() {
                       <button
                         key={student.id}
                         onClick={() => setSelectedHistoryStudent(student)}
-                        className={`flex items-center gap-3 p-3 w-full text-left hover:bg-[#F8FAFC] transition-colors ${selectedHistoryStudent?.id === student.id ? 'bg-[#EEF2FF]' : ''
+                        className={`flex items-center gap-3 p-3 w-full text-start hover:bg-[#F8FAFC] transition-colors ${selectedHistoryStudent?.id === student.id ? 'bg-[#EEF2FF]' : ''
                           }`}
                       >
                         <div className={`w-2 h-2 rounded-full ${selectedHistoryStudent?.id === student.id ? 'bg-[#2137D6]' : 'bg-[#CBD5E1]'}`} />
-                        <div className="flex-1">
-                          <p className="font-medium text-[#1E293B]">
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-[#1E293B] truncate">
                             {student.attributes.first_name} {student.attributes.last_name}
                           </p>
-                          <p className="text-sm text-[#64748B]">{student.attributes.email}</p>
+                          <p className="text-xs text-[#64748B] truncate">
+                            {student.attributes.phone ? <span dir="ltr">{student.attributes.phone}</span> : null}
+                            {student.attributes.phone && student.attributes.email ? ' · ' : ''}
+                            {student.attributes.email}
+                          </p>
                         </div>
                         {(student.attributes.used_codes?.length || 0) > 0 && (
                           <span className="px-2 py-0.5 bg-[#2137D6]/10 text-[#2137D6] text-xs font-medium rounded-full">
@@ -801,7 +834,7 @@ export default function ActivationPage() {
               {historyStudentsRes?.meta && (
                 <div className="px-4 py-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl flex items-center justify-between">
                   <p className="text-[13px] text-[#64748B]">
-                    {historyStudentsRes.meta.from || 0} - {historyStudentsRes.meta.to || 0} of {historyStudentsRes.meta.total || 0}
+                    {historyStudentsRes.meta.from || 0} - {historyStudentsRes.meta.to || 0} {tx('of')} {historyStudentsRes.meta.total || 0}
                   </p>
                   <div className="flex items-center gap-1">
                     <button
@@ -813,7 +846,7 @@ export default function ActivationPage() {
                         setHistoryPage(historyPage - 1);
                       }}
                     >
-                      <ChevronLeft className="w-4 h-4" />
+                      <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
                     </button>
                     <span className="text-[13px] font-medium text-[#1E293B] px-2">{historyPage}</span>
                     <button
@@ -825,7 +858,7 @@ export default function ActivationPage() {
                         setHistoryPage(historyPage + 1);
                       }}
                     >
-                      <ChevronRight className="w-4 h-4" />
+                      <ChevronRight className="w-4 h-4 rtl:rotate-180" />
                     </button>
                   </div>
                 </div>
@@ -834,8 +867,13 @@ export default function ActivationPage() {
           </section>
 
           {/* Student's Used Codes */}
+          {!selectedHistoryStudent && (
+            <div className="xl:col-span-3 hidden xl:flex items-center justify-center min-h-[200px] bg-white rounded-2xl border border-dashed border-[#E2E8F0] text-sm text-[#64748B]">
+              {tx('Pick a student to see the codes they used')}
+            </div>
+          )}
           {selectedHistoryStudent && (
-            <section className="bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">
+            <section className="xl:col-span-3 bg-white rounded-2xl border border-[#F1F5F9] shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-[#F1F5F9] bg-[#F8FAFC]/50 flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-bold text-[#1E293B] uppercase tracking-wider">
@@ -854,15 +892,15 @@ export default function ActivationPage() {
               </div>
               <div className="p-6">
                 {selectedHistoryStudent.attributes.used_codes && selectedHistoryStudent.attributes.used_codes.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3">
                     {selectedHistoryStudent.attributes.used_codes.map((code) => (
                       <div
                         key={code.id}
                         className="flex items-center gap-3 p-3 border border-[#E2E8F0] rounded-xl bg-[#F8FAFC]"
                       >
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <p className="font-mono font-medium text-[#1E293B]">{code.attributes.code}</p>
-                          <div className="flex items-center gap-2 mt-1">
+                          <div className="flex items-center gap-2 mt-1 min-w-0">
                             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${code.attributes.codeable_type === 'App\Models\Course'
                               ? 'bg-blue-100 text-blue-700'
                               : code.attributes.codeable_type === 'App\Models\Chapter'
@@ -871,7 +909,7 @@ export default function ActivationPage() {
                               }`}>
                               {getTypeLabel(code.attributes.codeable_type)}
                             </span>
-                            <span className="text-xs text-[#64748B] truncate max-w-[150px]">
+                            <span className="text-xs text-[#64748B] truncate min-w-0">
                               {getItemName(code.attributes.codeable_type, code.attributes.codeable_id)}
                             </span>
                           </div>

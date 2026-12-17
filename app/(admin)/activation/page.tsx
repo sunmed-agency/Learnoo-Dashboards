@@ -333,8 +333,21 @@ export default function ActivationPage() {
       header: t('activation.columns.usedBy'),
       render: (item) => {
         if (!item.attributes.is_used || !item.attributes.used_by) return '-';
-        return `${item.attributes.used_by.first_name || ''} ${item.attributes.used_by.last_name || ''}`.trim() || '-';
+        const who = item.attributes.used_by;
+        const name = `${who.first_name || ''} ${who.last_name || ''}`.trim() || '-';
+        // The name opens the student's account; their phone sits under it.
+        return (
+          <div className="flex flex-col">
+            <Link href={`/students/${who.id}`} className="text-[#2137D6] hover:underline font-medium">{name}</Link>
+            {who.phone && <span className="text-xs text-[#94A3B8]" dir="ltr">{who.phone}</span>}
+          </div>
+        );
       },
+    },
+    {
+      key: 'opened_course',
+      header: tx('Subject used'),
+      render: (item) => item.attributes.opened_course?.title || '-',
     },
     {
       key: 'created_at',

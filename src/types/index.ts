@@ -1172,6 +1172,9 @@ export interface CodeAttributes {
 
   used_by?: UserAttributes & { id: string };
 
+  /** The subject a used shared code opened. */
+  opened_course?: { id: number; title: string } | null;
+
 
 
   created_at: string | null;

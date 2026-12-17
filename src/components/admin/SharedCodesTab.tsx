@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { Loader2, Plus, Pencil, Trash2, Download, Eye, EyeOff, KeyRound, X } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, Download, Eye, EyeOff, KeyRound, X, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { codeGroupsApi, type CodeGroup, type CodeGroupCode } from '@/src/lib/api';
 import { CourseTreeSelect } from '@/src/components/admin/CourseTreeSelect';
@@ -30,6 +30,8 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete, newGroupSignal =
   const [busy, setBusy] = useState(false);
   const [openCodes, setOpenCodes] = useState<Record<number, CodeGroupCode[] | 'loading'>>({});
   const [counts, setCounts] = useState<Record<number, number>>({});
+  // A group's subjects stay folded until it is clicked open.
+  const [openSubjects, setOpenSubjects] = useState<Record<number, boolean>>({});
 
   const errorText = (e: unknown) => (e instanceof Error && e.message ? e.message : L('حصلت مشكلة، جرّب تاني.', 'Something went wrong, try again.'));
 
@@ -190,6 +192,16 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete, newGroupSignal =
                     <KeyRound className="w-4 h-4 text-[#2137D6]" />
                     <span className="font-bold text-[#1E293B]">{group.name}</span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setOpenSubjects((o) => ({ ...o, [group.id]: !o[group.id] }))}
+                    className="self-start inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100"
+                    aria-expanded={!!openSubjects[group.id]}
+                  >
+                    {L(`المواد (${group.courses.length})`, `Subjects (${group.courses.length})`)}
+                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openSubjects[group.id] ? "rotate-180" : ""}`} />
+                  </button>
+                  {openSubjects[group.id] && (
                   <ul className="flex flex-col gap-1">
                     {group.courses.map((c) => (
                       <li key={c.id} className="text-xs px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-800 leading-relaxed">
@@ -201,6 +213,7 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete, newGroupSignal =
                       </li>
                     ))}
                   </ul>
+                  )}
                   <div className="text-xs text-[#64748B]">
                     {L(`${group.codes_count} كود، اتستخدم منهم ${group.used_count}`, `${group.codes_count} codes, ${group.used_count} used`)}
                     {group.created_by ? ` · ${L('عملها', 'by')} ${group.created_by}` : ''}

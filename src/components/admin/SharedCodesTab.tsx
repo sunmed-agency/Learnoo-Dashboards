@@ -137,28 +137,6 @@ export function SharedCodesTab({ canCreate, canEdit, canDelete, newGroupSignal =
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 bg-white border border-[#E2E8F0] rounded-2xl p-5">
-        <div className="flex flex-col gap-1 max-w-2xl">
-          <h3 className="text-base font-bold text-[#1E293B]">{L('الأكواد المشتركة', 'Shared codes')}</h3>
-          <p className="text-sm text-[#64748B] leading-relaxed">
-            {L(
-              'اعمل مجموعة مواد، وبعدين اعمل لها أكواد. الطالب يكتب الكود على أي مادة من مواد المجموعة، فتتفتح المادة دي بس، والكود يتحرق بعدها.',
-              'Make a group of subjects, then generate codes for it. A student types a code on any subject of the group; that one subject opens and the code is used up.',
-            )}
-          </p>
-        </div>
-        {canCreate && editing === null && (
-          <button
-            type="button"
-            onClick={() => setEditing('new')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-[#2137D6] text-white text-sm font-medium rounded-xl hover:bg-[#1a2bb0] transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            {L('مجموعة جديدة', 'New group')}
-          </button>
-        )}
-      </div>
-
       {editing !== null && (
         <GroupForm
           L={L}

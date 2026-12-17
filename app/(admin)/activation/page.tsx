@@ -456,6 +456,17 @@ export default function ActivationPage() {
           {tx('Shared codes')}
         </button>
         <div className="ms-auto flex items-center gap-2 py-1.5">
+          {/* On the shared codes tab, its new-group button sits here too. */}
+          {activeTab === 'shared' && canCreate && (
+            <button
+              type="button"
+              onClick={() => setNewSharedGroup((n) => n + 1)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#2137D6] hover:bg-[#1a2bb3] text-white rounded-xl text-sm font-bold transition-all shadow-lg shadow-blue-200"
+            >
+              <Plus className="w-4 h-4" />
+              {tx('New group')}
+            </button>
+          )}
           {/* On the assign tab, its button sits here too (it submits the form below). */}
           {activeTab === 'assign' && (
               <button

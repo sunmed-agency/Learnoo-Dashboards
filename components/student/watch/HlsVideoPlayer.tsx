@@ -104,6 +104,12 @@ function attachBearerForHlsXhr(
     return;
   }
 
+  // Segments sent by the storage server carry their own signed link: no token, and
+  // without the header the browser needs no CORS preflight per segment.
+  if (requestHost !== masterHost && /\.(ts|m4s)$/i.test(new URL(resolvedRequest).pathname)) {
+    return;
+  }
+
   let logicalMasterOnLearnoo = false;
   try {
     const h = new URL(apiMasterUrl.trim()).hostname;

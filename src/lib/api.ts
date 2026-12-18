@@ -694,12 +694,14 @@ export const chaptersApi = {
   /** Before playing: views left, the point (seconds) where the view counts, and where the student stopped. */
   watchState: (id: number) => get<WatchState>(`/v1/chapter/${id}/watch-state`),
 
-  create: (data: CreateChapterRequest, onProgress?: (progress: number) => void) => {
+  create: async (data: CreateChapterRequest, onProgress?: (progress: number) => void) => {
+    await ensureVideoStorageHasRoom(data);
     const formData = buildFormData(data as unknown as Record<string, unknown>);
     return postMultipart<ApiResponse<Chapter>>('/v1/chapter', formData, onProgress);
   },
 
-  update: (id: number, data: UpdateChapterRequest, onProgress?: (progress: number) => void) => {
+  update: async (id: number, data: UpdateChapterRequest, onProgress?: (progress: number) => void) => {
+    await ensureVideoStorageHasRoom(data);
     const formData = buildFormData(data as unknown as Record<string, unknown>);
     return putMultipart<ApiResponse<Chapter>>(`/v1/chapter/${id}`, formData, onProgress);
   },
@@ -2121,8 +2123,23 @@ export type ActivityType = 'device-requests' | 'device-decisions' | 'courses' | 
   | 'exams' | 'live' | 'notes-library' | 'community' | 'notifications' | 'structure' | 'staff' | 'settings' | 'logins';
 /** Video settings any staff account can read (sleep timer, the automatic view percentage). */
 export const videoSettingsApi = {
-  get: () => get<{ sleep_per_minute?: number; view_percent?: number }>('/v1/video-settings'),
+  get: () => get<{ sleep_per_minute?: number; view_percent?: number; accepts_video_uploads?: boolean; video_upload_blocked_message?: string | null }>('/v1/video-settings'),
 };
+/**
+ * Before a lesson form sends a new video: when every video store on the servers reached its
+ * limit, the platform takes no new videos. Say so right away, with the server's message,
+ * instead of after the whole file was uploaded. (The server refuses it as well.)
+ */
+async function ensureVideoStorageHasRoom(data: unknown): Promise<void> {
+  const video = (data as { video?: unknown } | null)?.video;
+  if (typeof File === 'undefined' || !(video instanceof File)) return;
+  const settings = await videoSettingsApi.get().catch(() => null);
+  if (settings?.accepts_video_uploads !== false) return;
+  const arabic = typeof document === 'undefined' || document.documentElement.lang !== 'en';
+  const message = settings.video_upload_blocked_message
+    || (arabic ? 'لا يمكن استقبال فيديوهات جديدة لأن مساحة التخزين ممتلئة. برجاء زيادة مساحة التخزين.' : 'New videos cannot be accepted because the storage is full. Please increase the storage space.');
+  throw new ApiError(422, message, { video: [message] });
+}
 /** The owner's view rule: the share of a video a student must reach for a view to count. */
 /** Owner: how many live sessions may run at the same time (default 3). */
 export const liveSettingsApi = {

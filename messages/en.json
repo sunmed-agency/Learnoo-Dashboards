@@ -3325,6 +3325,10 @@
       "title": "View counting",
       "description": "The share of a video a student must reach for a view to count."
     },
+    "testAccounts": {
+      "title": "Test accounts",
+      "description": "Student numbers with everything open on the website and the app, for trying it out."
+    },
     "liveLimit": {
       "title": "Live sessions at once",
       "description": "The most live sessions that may run at the same time, so streams keep their quality."

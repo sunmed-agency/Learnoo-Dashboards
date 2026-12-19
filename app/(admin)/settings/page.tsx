@@ -87,6 +87,13 @@ export default function PlatformSettingsPage() {
       ownerOnly: true
     },
     {
+      icon: 'User' as const,
+      titleKey: 'testAccounts',
+      href: '/settings/test-accounts',
+      adminOnly: true,
+      ownerOnly: true
+    },
+    {
       icon: 'Radio' as const,
       titleKey: 'liveLimit',
       href: '/settings/live',

@@ -2171,6 +2171,12 @@ export const liveSettingsApi = {
   update: (live_limit: number) => put<{ live_limit: number; default: number }>('/v1/owner/live-settings', { live_limit }),
 };
 
+/** A test account: a student number with everything open. */
+export interface TestAccount { id: string; phone: string; name: string }
+export const testAccountsApi = {
+  list: () => get<{ data: TestAccount[] }>('/v1/owner/test-accounts'),
+  save: (phones: string[]) => put<{ data: TestAccount[] }>('/v1/owner/test-accounts', { phones }),
+};
 export const viewSettingsApi = {
   get: () => get<{ view_percent: number }>('/v1/owner/view-settings'),
   update: (view_percent: number) => put<{ view_percent: number }>('/v1/owner/view-settings', { view_percent }),

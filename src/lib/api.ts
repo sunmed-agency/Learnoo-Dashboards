@@ -1976,7 +1976,7 @@ export const archivedStudentsApi = {
 };
 export interface DeviceDetails { device: string; browser: string; identifier: string; ip: string; at: string }
 export type DeviceChangeReason = 'lost_or_broken' | 'new_device' | 'other';
-export interface DeviceTransfer { reason?: DeviceChangeReason | null; receipt_url?: string | null; id: string; first_name: string; last_name: string; phone: string; current_device: DeviceDetails | null; requested_device: DeviceDetails | null; device_transfer_count?: number; remaining_device_transfers?: number; device_request_count?: number }
+export interface DeviceTransfer { reason?: DeviceChangeReason | null; receipt_url?: string | null; id: string; first_name: string; last_name: string; phone: string; email?: string | null; current_device: DeviceDetails | null; requested_device: DeviceDetails | null; device_transfer_count?: number; remaining_device_transfers?: number; device_request_count?: number }
 
 // ---- Student profile tabs ----
 export type DeviceRequestStatus = 'pending' | 'approved' | 'cancelled' | 'reset';

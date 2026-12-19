@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
-import { Check, Loader2, Smartphone, X } from 'lucide-react';
+import { Check, Loader2, Search, Smartphone, X } from 'lucide-react';
 import api, { type DeviceDetails, type DeviceTransfer } from '@/src/lib/api';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import { can } from '@/src/lib/permissions';
@@ -25,6 +25,7 @@ export default function DeviceRequestsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     if (!allowed) return;
@@ -62,6 +63,13 @@ export default function DeviceRequestsPage() {
       </>
     : <p className="text-[#64748B]">{ar ? 'التفاصيل غير متاحة؛ تظهر بعد تسجيل الدخول من الجهاز' : 'Details unavailable; captured on the next sign-in from this device'}</p>;
 
+  // Search by name, email or phone: 01xxxxxxxxx finds the stored 201xxxxxxxxx too.
+  const term = query.trim().toLowerCase();
+  const digits = term.replace(/\D/g, '').replace(/^0+/, '');
+  const shown = term ? devices.filter(device => `${device.first_name ?? ''} ${device.last_name ?? ''}`.toLowerCase().includes(term)
+    || (device.email ?? '').toLowerCase().includes(term)
+    || (digits.length >= 3 && String(device.phone ?? '').replace(/\D/g, '').includes(digits))) : devices;
+
   return <div className="space-y-5 pb-12">
     <div className="flex items-start gap-3">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#2137D6]/10 text-[#2137D6]"><Smartphone className="h-5 w-5" /></span>
@@ -72,9 +80,14 @@ export default function DeviceRequestsPage() {
     </div>
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{ar ? 'تعذر تحميل الطلبات' : 'Could not load the requests'}</p>}
     {loading && <p role="status" className="flex items-center gap-2 text-sm text-[#64748B]"><Loader2 className="h-4 w-4 animate-spin" />{ar ? 'جارٍ التحميل…' : 'Loading…'}</p>}
+    {devices.length > 0 && <div className="relative max-w-md">
+      <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={ar ? 'دوّر برقم الطالب أو اسمه أو إيميله' : "Search by the student's phone, name or email"} className="w-full rounded-xl border border-[#EEEEEE] bg-white py-2.5 pe-3 ps-9 text-[14px] focus:border-[#2137D6] focus:outline-none focus:ring-2 focus:ring-[#2137D6]/20" />
+    </div>}
+    {term && devices.length > 0 && !shown.length && <p className="rounded-2xl border border-dashed border-[#D1D5DB] bg-white p-8 text-center text-sm text-[#64748B]">{ar ? 'مفيش طلبات بالبحث ده' : 'No requests match this search'}</p>}
     {!loading && !error && !devices.length && <p className="rounded-2xl border border-dashed border-[#D1D5DB] bg-white p-8 text-center text-sm text-[#64748B]">{ar ? 'لا توجد طلبات معلقة' : 'No pending requests'}</p>}
     <ul className="space-y-3">
-      {devices.map(device => <li key={device.id} id={`device-${device.id}`} className="scroll-mt-24 rounded-2xl border border-[#EEF0F6] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+      {shown.map(device => <li key={device.id} id={`device-${device.id}`} className="scroll-mt-24 rounded-2xl border border-[#EEF0F6] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-bold text-[#0F172A]">{device.first_name} {device.last_name} · <bdi dir="ltr">{device.phone}</bdi></p>

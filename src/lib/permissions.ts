@@ -6,7 +6,7 @@
 
 export type PermissionKey =
   | 'dashboard.view' | 'finance.view'
-  | 'structure.view' | 'structure.create' | 'structure.edit' | 'structure.delete'
+  | 'structure.view' | 'structure.create' | 'structure.edit' | 'structure.hide' | 'structure.delete'
   | 'content.create' | 'content.edit' | 'content.delete' | 'content.approve'
   | 'lessons.video_pdf' | 'lessons.video' | 'lessons.pdf'
   | 'views.view' | 'views.adjust'

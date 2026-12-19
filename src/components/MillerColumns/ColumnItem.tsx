@@ -24,7 +24,7 @@ import { categoryStatusApi } from "@/src/lib/api";
 import type { TreeNode } from "./useMillerState";
 import { useCurrentUser } from "@/src/hooks/useAuth";
 import { useStaffScope } from "@/src/hooks/useStaffScope";
-import { canTree, lessonKinds, type LessonKind } from "@/src/lib/permissions";
+import { can, canTree, lessonKinds, type LessonKind } from "@/src/lib/permissions";
 import { useTx } from '@/src/lib/ui-text';
 import { LiveLessonTag } from '@/components/live-sessions/LiveLessonInfo';
 import type { Chapter } from '@/src/types';
@@ -368,8 +368,8 @@ export function ColumnItem({
         {renderAddButtons()}
         {renderCopyMove()}
 
-        {/* Draft / active, for folders */}
-        {isFolder && !isInstructor && folder?.id != null && canTree(user, item.type, "edit") && (
+        {/* Draft / active, for folders: the owner, or a supervisor given "hide and show folders" */}
+        {isFolder && !isInstructor && folder?.id != null && can(user, "structure.hide") && (
           <ActionBtn
             onClick={toggleStatus}
             title={tx(isDraft ? "Make active (show to students)" : "Make draft (hide from students)")}

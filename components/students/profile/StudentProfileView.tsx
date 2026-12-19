@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { BookOpen, Building2, ChevronLeft, ChevronRight, ClipboardList, Eye, LayoutGrid, Loader2, MessageSquareText, Plus, Smartphone } from 'lucide-react';
+import { BookOpen, Building2, ChevronLeft, ChevronRight, ClipboardList, Download, Eye, LayoutGrid, Loader2, MessageSquareText, Plus, Smartphone } from 'lucide-react';
 import { api, studentNotesApi } from '@/src/lib/api';
 import NotesTab, { NoteAuthor } from '@/components/students/profile/NotesTab';
 import { can } from '@/src/lib/permissions';
@@ -19,10 +19,11 @@ import StudentTabs, { type ProfileTab } from '@/components/students/profile/Stud
 import OverviewTab from '@/components/students/profile/OverviewTab';
 import ViewsTab from '@/components/students/profile/ViewsTab';
 import DevicesTab from '@/components/students/profile/DevicesTab';
+import OfflineDownloadsTable from '@/components/students/profile/OfflineDownloadsTable';
 import { CentersTab, CoursesTab, ExamsTab } from '@/components/students/profile/StudentSections';
 import { type ProfileStudent, useTr } from '@/components/students/profile/shared';
 
-type TabKey = 'overview' | 'notes' | 'courses' | 'views' | 'exams' | 'devices' | 'academic';
+type TabKey = 'overview' | 'notes' | 'courses' | 'views' | 'exams' | 'devices' | 'downloads' | 'academic';
 
 // ---- Flatten the JSON:API student into what the tabs show ----
 type Loose = Record<string, unknown>;
@@ -126,6 +127,14 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
     retry: false,
   });
 
+  const downloadsQuery = useQuery({
+    queryKey: ['student-profile', studentId, 'offline-downloads'],
+    queryFn: () => api.studentInsights.offlineDownloads(studentId),
+    enabled: Boolean(studentId) && !readOnly,
+    retry: false,
+  });
+  const onPhone = downloadsQuery.data?.data.filter(d => !d.removed_at).length;
+
   const raw = studentQuery.data?.data;
   const student = useMemo(() => (raw?.attributes ? toProfileStudent(String(raw.id ?? studentId), raw.attributes as StudentAttributes) : null), [raw, studentId]);
   const views = viewsQuery.data?.data;
@@ -148,6 +157,7 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
     ...(canViews ? [{ key: 'views' as const, label: tr('المشاهدات', 'Views'), icon: Eye }] : []),
     { key: 'exams', label: tr('الاختبارات', 'Exams'), icon: ClipboardList },
     ...(readOnly ? [] : [{ key: 'devices' as const, label: tr('الأجهزة', 'Devices'), icon: Smartphone, badge: devices?.pending_device ? 1 : undefined }]),
+    ...(readOnly ? [] : [{ key: 'downloads' as const, label: tr('التحميلات', 'Downloads'), icon: Download, badge: onPhone || undefined }]),
     { key: 'academic', label: tr('الكلية والسنتر', 'Faculty & center'), icon: Building2 },
   ];
   const requested = searchParams.get('tab');
@@ -241,6 +251,14 @@ export default function StudentProfileView({ readOnly = false, backHref = '/stud
             canSupportCode={canSupportCode}
             onChanged={refetchDevices}
           />
+        )}
+        {active === 'downloads' && (
+          <div className="rounded-2xl border border-[#EEF0F6] bg-white p-5">
+            <h3 className="mb-3 font-bold text-[#0F172A]">{tr('الدروس اللي الطالب نزّلها على موبايله', 'Lessons the student downloaded to the phone')}</h3>
+            {downloadsQuery.isLoading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-[#2137D6]" />
+              : downloadsQuery.isError ? <p className="text-sm text-red-600">{tr('معرفناش نحمّل التحميلات', 'Could not load the downloads')}</p>
+              : <OfflineDownloadsTable rows={downloadsQuery.data?.data ?? []} />}
+          </div>
         )}
         {active === 'academic' && <CentersTab student={student} />}
       </div>

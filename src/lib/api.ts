@@ -2057,7 +2057,17 @@ export const studentInsightsApi = {
   rotateSupportCode: (studentId: string) => post<{ data: StudentSupportCode }>(`/v1/student/${studentId}/support-code/rotate`, {}),
   devices: (studentId: string) => get<{ data: StudentDevices }>(`/v1/student/${studentId}/devices`),
   views: (studentId: string) => get<{ data: StudentViews }>(`/v1/student/${studentId}/views`),
+  /** The lessons the student keeps downloaded on the phone, as the app reported them. */
+  offlineDownloads: (studentId: string) => get<{ data: OfflineDownloadRow[] }>(`/v1/student/${studentId}/offline-downloads`),
 };
+
+export interface OfflineDownloadRow { id: number; chapter_id: number; title: string | null; course_id: number | null; course_title: string | null; size: number; views: number; max_views: number; downloaded_at: string | null; removed_at: string | null; reported_at: string | null }
+export interface OfflineDownloadStats {
+  totals: { downloads: number; students: number; size: number; removed: number };
+  top_courses: { course_id: number | null; course_title: string | null; downloads: number; students: number; size: number }[];
+  top_lessons: { chapter_id: number; title: string | null; course_title: string | null; downloads: number }[];
+  students: { id: string; name: string; phone: string; downloads: OfflineDownloadRow[] }[];
+}
 
 /** Notes on a student ("ملاحظات وتوجيهات"): staff and the student's teachers; newest first. */
 export interface StudentNote {
@@ -2175,6 +2185,7 @@ export const ownerOperationsApi = {
   cancel: (id: string) => post(`/v1/owner/device-transfers/${id}/cancel`),
   resetDevice: (id: string) => post(`/v1/owner/device-transfers/${id}/reset`),
   /** Orders to delete offline downloads from students' phones (every download, or one subject's). */
+  offlineDownloads: (phone?: string) => get<{ data: OfflineDownloadStats }>('/v1/owner/offline-downloads', phone ? { phone } : {}),
   downloadRevocations: () => get<{ data: DownloadRevocation[] }>('/v1/owner/download-revocations'),
   revokeDownloads: (scope: DownloadRevocation['scope'], targetId?: number) =>
     post<{ data: DownloadRevocation }>('/v1/owner/download-revocations', { scope, target_id: targetId ?? null }),

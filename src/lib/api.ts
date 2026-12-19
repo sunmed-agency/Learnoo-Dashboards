@@ -2174,7 +2174,13 @@ export const ownerOperationsApi = {
   approve: (id: string) => post(`/v1/owner/device-transfers/${id}/approve`),
   cancel: (id: string) => post(`/v1/owner/device-transfers/${id}/cancel`),
   resetDevice: (id: string) => post(`/v1/owner/device-transfers/${id}/reset`),
+  /** Orders to delete offline downloads from students' phones (every download, or one subject's). */
+  downloadRevocations: () => get<{ data: DownloadRevocation[] }>('/v1/owner/download-revocations'),
+  revokeDownloads: (scope: DownloadRevocation['scope'], targetId?: number) =>
+    post<{ data: DownloadRevocation }>('/v1/owner/download-revocations', { scope, target_id: targetId ?? null }),
 };
+
+export interface DownloadRevocation { id: number; scope: 'all' | 'course' | 'chapter'; target_id: number | null; target_title: string | null; created_by?: string | null; created_at: string | null }
 
 /** Money figures of one row of the financial reports. */
 export interface FinanceFigures { activations: number; subject_activations: number; lesson_activations: number; paid_activations: number; students: number; revenue: number; teacher_share: number; platform_share: number }

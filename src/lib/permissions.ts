@@ -84,6 +84,7 @@ export const PAGE_PERMISSIONS: [prefix: string, permission: string][] = [
   ['/students', 'students.view'],
   ['/guardians', 'students.view'],
   ['/device-requests', 'devices.view'],
+  ['/offline-downloads', 'content.delete'],
   ['/activation', 'codes.view'], // codes only; sheet activation is in the academic plan
   ['/pre-activations', 'preactivations.view'],
   ['/subscription-requests', 'subscriptions.view'],

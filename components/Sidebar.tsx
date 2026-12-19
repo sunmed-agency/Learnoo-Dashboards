@@ -199,6 +199,8 @@ const getMenuItems = (t: (key: string) => string, role: string | null | undefine
   // Device transfer requests: their own page, right under the activity.
   items.push({ name: t('sidebar.deviceApprovals'), icon: Smartphone, path: '/device-requests', permission: 'devices.view' });
   items.push({ name: t('sidebar.downloads'), icon: Download, path: '/downloads', permission: 'downloads.view' });
+  // Deleting students' offline downloads from their phones.
+  items.push({ name: t('sidebar.offlineDownloads'), icon: Download, path: '/offline-downloads', permission: 'content.delete' });
   // Supervisors see Settings only when given at least one platform setting.
   items.push({ name: t('sidebar.profileSettings'), icon: Settings, path: '/settings', permission: 'settings.branding|settings.general|settings.legal|settings.watermark|settings.features|app_settings.manage' });
   // Every phone downloads what is uploaded here: the owner, or a supervisor given it.

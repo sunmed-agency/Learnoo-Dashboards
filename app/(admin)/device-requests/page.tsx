@@ -94,6 +94,7 @@ export default function DeviceRequestsPage() {
           <div className="rounded-xl bg-[#F4F5FD] p-3"><p className="mb-1 text-xs font-semibold text-[#2137D6]">{ar ? 'الجهاز المطلوب' : 'Requested device'}</p>{deviceLine(device.requested_device)}</div>
         </div>
         {/* Why the student changed device, and their payment receipt (opens full size). */}
+        {!device.reason && !device.receipt_url && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">{ar ? 'الطلب ده اتبعت من نسخة تطبيق قديمة، فمفيهوش سبب ولا صورة إيصال.' : 'Sent from an older app version: no reason or receipt photo.'}</p>}
         {(device.reason || device.receipt_url) && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#EEF0F6] p-3 text-sm">
           {device.receipt_url && <a href={device.receipt_url} target="_blank" rel="noopener noreferrer" className="block shrink-0 overflow-hidden rounded-lg border border-[#E2E8F0]" title={ar ? 'فتح الإيصال' : 'Open the receipt'}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

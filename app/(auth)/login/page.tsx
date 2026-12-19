@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import Cookies from '@/lib/cookies';
-import { ApiError, authApi, getApiErrorMessage } from '@/src/lib/api';
+import { ApiError, authApi, getApiErrorMessage, type DeviceChangeReason } from '@/src/lib/api';
 import { useAuthActions, useAuthStore } from '@/src/stores/authStore';
 import AuthPageLayout from '../components/AuthLayout';
 import CountryCodeSelect, { DEFAULT_COUNTRY } from '../components/CountryCodeSelect';
@@ -25,6 +25,9 @@ export default function LoginPage() {
   const [transferToken, setTransferToken] = useState('');
   const [requesting, setRequesting] = useState(false);
   const [requestSent, setRequestSent] = useState(false);
+  // The device request form: why the device changed, and the payment receipt photo.
+  const [reason, setReason] = useState<DeviceChangeReason | ''>('');
+  const [receipt, setReceipt] = useState<File | null>(null);
   const locale = useLocale() || "ar";
 
   useEffect(() => {
@@ -78,7 +81,24 @@ export default function LoginPage() {
         {error && (
           <div className="p-3 bg-red-50 border border-red-200 rounded-md">
             <p role="alert" className="font-sans text-xs leading-5 text-red-600">{error}</p>
-            {transferToken && !requestSent && <button type="button" disabled={requesting || loading} onClick={handleTransferRequest} className="mt-2 text-xs font-medium disabled:opacity-50 inline-flex items-center gap-1 rounded-lg bg-[#2137D6]/10 px-3 py-1.5 font-semibold text-[#2137D6] no-underline transition hover:bg-[#2137D6]/15">{requesting ? t('sendingDeviceRequest') : t('sendDeviceRequest')}</button>}
+            {transferToken && !requestSent && (
+              <div className="mt-3 flex flex-col gap-2.5 rounded-md border border-[#2137D6]/15 bg-white p-3">
+                <label className="flex flex-col gap-1 text-xs font-medium text-text-main">
+                  {t('deviceReason')}
+                  <select value={reason} onChange={(e) => setReason(e.target.value as DeviceChangeReason)} className="h-9 rounded-md border border-border-color bg-white px-2 text-sm outline-none focus:border-primary">
+                    <option value="" disabled>{t('deviceReasonPick')}</option>
+                    <option value="lost_or_broken">{t('deviceReasons.lost_or_broken')}</option>
+                    <option value="new_device">{t('deviceReasons.new_device')}</option>
+                    <option value="other">{t('deviceReasons.other')}</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-medium text-text-main">
+                  {t('deviceReceipt')}
+                  <input type="file" accept="image/*" onChange={(e) => setReceipt(e.target.files?.[0] ?? null)} className="text-xs file:me-2 file:rounded-md file:border-0 file:bg-[#2137D6]/10 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#2137D6]" />
+                </label>
+                <button type="button" disabled={requesting || loading || !reason || !receipt} onClick={handleTransferRequest} className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#2137D6] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1C2EB8] disabled:opacity-50">{requesting ? t('sendingDeviceRequest') : t('sendDeviceRequest')}</button>
+              </div>
+            )}
           </div>
         )}
 
@@ -177,7 +197,8 @@ export default function LoginPage() {
   async function handleTransferRequest() {
     setRequesting(true);
     try {
-      await authApi.requestDeviceTransfer(transferToken);
+      if (!reason || !receipt) return;
+      await authApi.requestDeviceTransfer(transferToken, reason, receipt);
       setRequestSent(true);
       setError('');
     } catch (err) {

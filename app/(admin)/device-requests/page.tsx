@@ -8,6 +8,12 @@ import api, { type DeviceDetails, type DeviceTransfer } from '@/src/lib/api';
 import { useCurrentUser } from '@/src/hooks/useAuth';
 import { can } from '@/src/lib/permissions';
 
+const REASONS: Record<string, [string, string]> = {
+  lost_or_broken: ['الموبايل اتسرق أو اتكسر', 'Phone lost or broken'],
+  new_device: ['جهاز جديد', 'New device'],
+  other: ['سبب تاني', 'Other reason'],
+};
+
 /** Students asking to move their account to a new device: approve the new device or cancel the request. */
 export default function DeviceRequestsPage() {
   const ar = useLocale() === 'ar';
@@ -87,6 +93,18 @@ export default function DeviceRequestsPage() {
           <div className="rounded-xl bg-[#F8FAFC] p-3"><p className="mb-1 text-xs font-semibold text-[#64748B]">{ar ? 'الجهاز الحالي' : 'Current device'}</p>{deviceLine(device.current_device)}</div>
           <div className="rounded-xl bg-[#F4F5FD] p-3"><p className="mb-1 text-xs font-semibold text-[#2137D6]">{ar ? 'الجهاز المطلوب' : 'Requested device'}</p>{deviceLine(device.requested_device)}</div>
         </div>
+        {/* Why the student changed device, and their payment receipt (opens full size). */}
+        {(device.reason || device.receipt_url) && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#EEF0F6] p-3 text-sm">
+          {device.receipt_url && <a href={device.receipt_url} target="_blank" rel="noopener noreferrer" className="block shrink-0 overflow-hidden rounded-lg border border-[#E2E8F0]" title={ar ? 'فتح الإيصال' : 'Open the receipt'}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={device.receipt_url} alt={ar ? 'إيصال السداد' : 'Payment receipt'} className="h-24 w-20 object-cover" />
+          </a>}
+          <div>
+            <p className="text-xs font-semibold text-[#64748B]">{ar ? 'سبب تغيير الجهاز' : 'Reason'}</p>
+            <p className="font-medium text-[#0F172A]">{device.reason ? (REASONS[device.reason]?.[ar ? 0 : 1] ?? device.reason) : '-'}</p>
+            {device.receipt_url && <a href={device.receipt_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs font-semibold text-[#2137D6] hover:underline">{ar ? 'فتح صورة الإيصال' : 'Open the receipt photo'}</a>}
+          </div>
+        </div>}
       </li>)}
     </ul>
   </div>;

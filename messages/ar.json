@@ -415,7 +415,15 @@
         "noToken": "لم يتم استلام الرمز المميز",
         "noPermission": "ليس لديك صلاحية للوصول إلى هذه المنصة"
       },
-      "webRevoked": "تم تسجيل خروجك من المتصفح. حمّل تطبيق Learnoo وسجّل دخولك منه بنفس رقم موبايلك."
+      "webRevoked": "تم تسجيل خروجك من المتصفح. حمّل تطبيق Learnoo وسجّل دخولك منه بنفس رقم موبايلك.",
+      "deviceReason": "سبب تغيير الجهاز",
+      "deviceReasonPick": "اختار السبب",
+      "deviceReasons": {
+        "lost_or_broken": "الموبايل اتسرق أو اتكسر",
+        "new_device": "جهاز جديد",
+        "other": "سبب تاني"
+      },
+      "deviceReceipt": "صورة إيصال السداد"
     },
     "parentLogin": {
       "title": "Learnoo تسجيل الدخول",

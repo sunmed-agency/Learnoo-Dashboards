@@ -370,7 +370,15 @@
         "noToken": "No token received",
         "noPermission": "You do not have permission to access this platform"
       },
-      "webRevoked": "You were signed out of the browser. Download the Learnoo app and sign in there with the same phone number."
+      "webRevoked": "You were signed out of the browser. Download the Learnoo app and sign in there with the same phone number.",
+      "deviceReason": "Why did you change device?",
+      "deviceReasonPick": "Pick a reason",
+      "deviceReasons": {
+        "lost_or_broken": "Phone lost or broken",
+        "new_device": "New device",
+        "other": "Other reason"
+      },
+      "deviceReceipt": "Payment receipt photo"
     },
     "parentLogin": {
       "title": "Parent Sign In",

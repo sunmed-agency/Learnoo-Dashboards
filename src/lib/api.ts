@@ -543,8 +543,16 @@ export const authApi = {
   login: (data: LoginRequest) =>
     post<ApiResponse<User> & { meta: AuthMeta }>('/v1/auth/login', data, false),
 
-  requestDeviceTransfer: (transferToken: string) =>
-    post<{ message: string }>('/v1/auth/device-transfer', { transfer_token: transferToken }, false, true),
+  /** Asks staff to move the account to this device: why, and a photo of the payment receipt. */
+  requestDeviceTransfer: async (transferToken: string, reason: DeviceChangeReason, receipt: File) => {
+    clearApiListCache();
+    const form = new FormData();
+    form.append('transfer_token', transferToken);
+    form.append('reason', reason);
+    form.append('receipt', receipt);
+    const response = await fetch(buildUrl('/v1/auth/device-transfer'), { method: 'POST', headers: createHeaders(false, true), body: form });
+    return handleResponse<{ message: string }>(response, true);
+  },
 
   logout: () => post<undefined>('/v1/auth/logout'),
 
@@ -1967,7 +1975,8 @@ export const archivedStudentsApi = {
   recover: (id: string, mode: 'restore' | 'new') => post(`/v1/student-archives/${id}`, { mode }),
 };
 export interface DeviceDetails { device: string; browser: string; identifier: string; ip: string; at: string }
-export interface DeviceTransfer { id: string; first_name: string; last_name: string; phone: string; current_device: DeviceDetails | null; requested_device: DeviceDetails | null; device_transfer_count?: number; remaining_device_transfers?: number; device_request_count?: number }
+export type DeviceChangeReason = 'lost_or_broken' | 'new_device' | 'other';
+export interface DeviceTransfer { reason?: DeviceChangeReason | null; receipt_url?: string | null; id: string; first_name: string; last_name: string; phone: string; current_device: DeviceDetails | null; requested_device: DeviceDetails | null; device_transfer_count?: number; remaining_device_transfers?: number; device_request_count?: number }
 
 // ---- Student profile tabs ----
 export type DeviceRequestStatus = 'pending' | 'approved' | 'cancelled' | 'reset';

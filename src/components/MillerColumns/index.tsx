@@ -12,6 +12,8 @@ interface MillerColumnsProps {
   onDelete: (node: TreeNode) => void;
   onAdd: (type: TreeNode["type"], parentId: string, subType?: string) => void;
   onCopyMove: (node: TreeNode, mode: "copy" | "move") => void;
+  /** A folder was made a draft or active: the page loads the plan again. */
+  onStatusChanged?: () => void;
   openViewers: (node: TreeNode) => void;
   isInstructor: boolean;
   isOwner: boolean;
@@ -54,6 +56,7 @@ export function MillerColumns({
   onDelete,
   onAdd,
   onCopyMove,
+  onStatusChanged,
   openViewers,
   isInstructor,
   isOwner,
@@ -204,6 +207,7 @@ export function MillerColumns({
             onDeleteItem={onDelete}
             onAddItem={onAdd}
             onCopyMove={onCopyMove}
+            onStatusChanged={onStatusChanged}
             isInstructor={isInstructor}
           />
         ))}

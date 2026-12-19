@@ -13,6 +13,7 @@ interface ColumnProps {
   onDeleteItem: (node: TreeNode) => void;
   onAddItem: (type: TreeNode["type"], parentId: string, subType?: string) => void;
   onCopyMove?: (node: TreeNode, mode: "copy" | "move") => void;
+  onStatusChanged?: () => void;
   isInstructor: boolean;
 }
 
@@ -26,6 +27,7 @@ export function Column({
   onDeleteItem,
   onAddItem,
   onCopyMove,
+  onStatusChanged,
   isInstructor,
 }: ColumnProps) {
   const tx = useTx();
@@ -54,6 +56,7 @@ export function Column({
             onDelete={onDeleteItem}
             onAdd={onAddItem}
             onCopyMove={onCopyMove}
+            onStatusChanged={onStatusChanged}
             isInstructor={isInstructor}
           />
         ))}

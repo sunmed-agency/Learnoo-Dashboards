@@ -897,6 +897,11 @@ export const departmentsApi = {
   delete: (id: number) => del<ApiResponse<Department>>(`/v1/department/${id}`),
 };
 
+/** Draft or active, for any folder of the academic plan. A draft folder is hidden from students with everything in it. */
+export const categoryStatusApi = {
+  set: (id: number | string, status: 'active' | 'inactive') => put<ApiResponse<Department>>(`/v1/category/${id}/status`, { status }),
+};
+
 // ============================================
 // Discussions API
 // ============================================

@@ -448,5 +448,12 @@
  "Used on": "تاريخ الاستخدام",
  "New group": "مجموعة جديدة",
  "Pick a student to see the codes they used": "اختار طالب علشان تشوف الأكواد اللي استخدمها",
- "Single codes": "رموز فردية"
+ "Single codes": "رموز فردية",
+ "Hidden": "مخفي",
+ "Inside a draft folder": "جوه فولدر مسودة",
+ "Make active (show to students)": "خليه نشط (يظهر للطلاب)",
+ "Make draft (hide from students)": "خليه مسودة (يختفي من الطلاب)",
+ "Folder is now a draft: hidden from students": "الفولدر بقى مسودة ومخفي من الطلاب",
+ "Folder is now active: visible to students": "الفولدر بقى نشط وظاهر للطلاب",
+ "Could not change the folder status": "تعذر تغيير حالة الفولدر"
 }

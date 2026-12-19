@@ -16,7 +16,11 @@ import {
   GraduationCap,
   Copy,
   ArrowRightLeft,
+  Eye,
+  EyeOff,
 } from "lucide-react";
+import toast from "react-hot-toast";
+import { categoryStatusApi } from "@/src/lib/api";
 import type { TreeNode } from "./useMillerState";
 import { useCurrentUser } from "@/src/hooks/useAuth";
 import { useStaffScope } from "@/src/hooks/useStaffScope";
@@ -34,8 +38,11 @@ interface ColumnItemProps {
   onDelete: (node: TreeNode) => void;
   onAdd: (type: TreeNode["type"], parentId: string, subType?: string) => void;
   onCopyMove?: (node: TreeNode, mode: "copy" | "move") => void;
+  onStatusChanged?: () => void;
   isInstructor: boolean;
 }
+
+const FOLDER_TYPES = ["university", "center", "faculty", "department"];
 
 function escapeRegExp(val: string) {
   return val.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -118,6 +125,7 @@ export function ColumnItem({
   onDelete,
   onAdd,
   onCopyMove,
+  onStatusChanged,
   isInstructor,
 }: ColumnItemProps) {
   const tx = useTx();
@@ -128,6 +136,30 @@ export function ColumnItem({
   const { canNode } = useStaffScope();
   const changeable = canNode(item.id, (item.data as { attributes?: { course_id?: number | string | null } } | undefined)?.attributes?.course_id);
   const hasChildren = item.children && item.children.length > 0;
+  // Folders: draft (hidden from students with everything inside) or active.
+  const isFolder = FOLDER_TYPES.includes(item.type);
+  const folder = (item.data as { id?: string | number; attributes?: { status?: string; hidden?: boolean } } | undefined);
+  const [savedStatus, setSavedStatus] = useState<string | null>(null);
+  const [savingStatus, setSavingStatus] = useState(false);
+  useEffect(() => setSavedStatus(null), [folder?.attributes?.status]);
+  const isDraft = isFolder && (savedStatus ?? folder?.attributes?.status) === "inactive";
+  // Active itself, but inside a draft folder.
+  const hiddenByParent = isFolder && !isDraft && folder?.attributes?.hidden === true && savedStatus === null;
+  const toggleStatus = async () => {
+    if (savingStatus || folder?.id == null) return;
+    const next = isDraft ? "active" : "inactive";
+    setSavingStatus(true);
+    try {
+      await categoryStatusApi.set(folder.id, next);
+      setSavedStatus(next);
+      toast.success(tx(next === "inactive" ? "Folder is now a draft: hidden from students" : "Folder is now active: visible to students"));
+      onStatusChanged?.();
+    } catch {
+      toast.error(tx("Could not change the folder status"));
+    } finally {
+      setSavingStatus(false);
+    }
+  };
   const [addDropdownOpen, setAddDropdownOpen] = useState(false);
   const addButtonRef = useRef<HTMLButtonElement>(null);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number } | null>(null);
@@ -314,6 +346,12 @@ export function ColumnItem({
             </span>
           )}
         </div>
+        {isDraft && (
+          <span className="flex-shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700">{tx("Draft")}</span>
+        )}
+        {hiddenByParent && (
+          <span className="flex-shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500" title={tx("Inside a draft folder")}>{tx("Hidden")}</span>
+        )}
         {item.type === "chapter" && <LiveLessonTag chapter={(item.data as Chapter | undefined)?.attributes} />}
         {/* Status dot for courses */}
         {item.type === "course" && item.meta?.status && (
@@ -329,6 +367,17 @@ export function ColumnItem({
       <div className={`flex items-center gap-0.5 ${changeable ? "" : "hidden"}`}>
         {renderAddButtons()}
         {renderCopyMove()}
+
+        {/* Draft / active, for folders */}
+        {isFolder && !isInstructor && folder?.id != null && canTree(user, item.type, "edit") && (
+          <ActionBtn
+            onClick={toggleStatus}
+            title={tx(isDraft ? "Make active (show to students)" : "Make draft (hide from students)")}
+            className={isDraft ? "text-amber-600 hover:bg-amber-50" : "text-gray-400 hover:text-amber-600 hover:bg-amber-50"}
+          >
+            {isDraft ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+          </ActionBtn>
+        )}
 
         {/* Edit */}
         {(!isInstructor || ["course", "lecture", "chapter", "note"].includes(item.type)) && canTree(user, item.type, "edit") && (

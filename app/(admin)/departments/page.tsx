@@ -2736,6 +2736,7 @@ export default function DepartmentsPage() {
           onDelete={handleDelete}
           onAdd={handleAdd}
           onCopyMove={handleCopyMove}
+          onStatusChanged={refetchAll}
           openViewers={openViewers}
           isInstructor={isInstructor}
           isOwner={role === "Super Admin"}
